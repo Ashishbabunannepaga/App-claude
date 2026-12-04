@@ -65,9 +65,8 @@ def test_org_role_requires_organisation_check():
     with SessionLocal() as db:
         db.add(User(phone="+919333333333"))
         db.flush()
-        db.execute(text("UPDATE users SET org_role = 'hr_admin' WHERE phone = '+919333333333'"))
         with pytest.raises(IntegrityError):
-            db.flush()
+            db.execute(text("UPDATE users SET org_role = 'hr_admin' WHERE phone = '+919333333333'"))
             db.commit()
 
 

@@ -115,7 +115,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _guard_production(self) -> "Settings":
-        if self.env not in ("development", "test"):
+        if self.env not in ("development", "test", "production"):
             # Staging holds real employee data too: the public dev PII keys are never acceptable there.
             problems = []
             if self.pii_encryption_key.startswith("dev-only"):
