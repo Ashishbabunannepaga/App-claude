@@ -1640,4 +1640,99 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationView => 'View';
+
+  @override
+  String get groupBadge => 'Group';
+
+  @override
+  String groupBadgeFrom(String employer) {
+    return 'Group policy from $employer';
+  }
+
+  @override
+  String get groupCoverTitle => 'Your group cover';
+
+  @override
+  String groupCoverFrom(String employer) {
+    return 'Cover from $employer';
+  }
+
+  @override
+  String get groupCoverFromEmployer => 'Cover from your employer';
+
+  @override
+  String get groupCoverNote => 'Group cover usually ends when you leave the job. Check what you hold on your own.';
+
+  @override
+  String groupPolicyCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count group policies',
+      one: '1 group policy',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get viewConsolidated => 'See consolidated analysis';
+
+  @override
+  String get consolidatedTitle => 'Consolidated analysis';
+
+  @override
+  String get totalHealthCover => 'Total health cover';
+
+  @override
+  String get totalHealthCoverNote => 'Verified, active health policies only';
+
+  @override
+  String get groupPoliciesHeader => 'Group policies';
+
+  @override
+  String get retailPoliciesHeader => 'Your own policies';
+
+  @override
+  String get gapsHeader => 'Gaps worth a look';
+
+  @override
+  String get noGapsConsolidated => 'No gaps found in what we could read.';
+
+  @override
+  String get renewalDatesHeader => 'Renewal dates';
+
+  @override
+  String endsOnDate(String date) {
+    return 'Ends $date';
+  }
+
+  @override
+  String get consolidatedEmptyTitle => 'No policies yet';
+
+  @override
+  String get consolidatedEmptyBody => 'Add a policy, or sign in with the phone number your employer has on file.';
+
+  @override
+  String roomRentValue(String value) {
+    return 'Room rent: $value';
+  }
+
+  @override
+  String copayValue(String pct) {
+    return 'Co-pay $pct%';
+  }
+
+  @override
+  String sumInsuredValue(String amount) {
+    return 'Sum insured $amount';
+  }
+
+  @override
+  String get severityHigh => 'High priority';
+
+  @override
+  String get severityMedium => 'Medium priority';
+
+  @override
+  String get severityInfo => 'For your information';
 }

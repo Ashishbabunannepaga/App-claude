@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../features/group/group_widgets.dart';
 import '../../features/policy/data/models.dart';
 import '../ui/pressable.dart';
 import '../utils/formatters.dart';
@@ -98,6 +99,7 @@ class PolicyCard extends StatelessWidget {
                     context.l10n.typeCover(policyTypeLabel(policy.policyType), formatInrCompact(policy.sumInsured)),
                     style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
                   ),
+                  if (policy.isGroup) GroupLine(policy: policy),
                   const SizedBox(height: AppSpacing.sm),
                   StatusChip(policy: policy),
                 ],

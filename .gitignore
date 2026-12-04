@@ -38,3 +38,8 @@ mobile/firebase.json
 answers.csv
 results-*.csv
 capitup-accuracy/
+
+# Local scratch: logs, demo documents, emulator screenshots
+backend-dev.log
+demo-pdfs/
+emu-screen.png

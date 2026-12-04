@@ -97,7 +97,10 @@ def _is_active(u: User) -> bool:
 
 def leads_page(db: Session, cursor: str | None, limit: int) -> LeadPage:
     last_policy_change = (
-        select(Policy.user_id, func.max(Policy.updated_at).label("changed")).group_by(Policy.user_id).subquery()
+        select(Policy.user_id, func.max(Policy.updated_at).label("changed"))
+        .where(Policy.policy_kind != "group")  # employer-provided cover is never a lead signal
+        .group_by(Policy.user_id)
+        .subquery()
     )
     last_expert_request = (
         select(SupportRequest.user_id, func.max(SupportRequest.created_at).label("asked"))
@@ -131,7 +134,9 @@ def leads_page(db: Session, cursor: str | None, limit: int) -> LeadPage:
     expert: dict[uuid.UUID, SupportRequest] = {}
     if active_ids:
         for p in db.scalars(
-            select(Policy).where(Policy.user_id.in_(active_ids)).order_by(Policy.end_date.asc().nulls_last())
+            select(Policy)
+            .where(Policy.user_id.in_(active_ids), Policy.policy_kind != "group")
+            .order_by(Policy.end_date.asc().nulls_last())
         ):
             by_user.setdefault(p.user_id, []).append(p)
         for r in db.scalars(

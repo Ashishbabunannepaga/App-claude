@@ -485,5 +485,79 @@
   "themeSystem": "फ़ोन के अनुसार",
   "themeLight": "लाइट",
   "themeDark": "डार्क",
-  "notificationView": "देखें"
+  "notificationView": "देखें",
+  "groupBadge": "समूह",
+  "groupBadgeFrom": "{employer} की समूह पॉलिसी",
+  "@groupBadgeFrom": {
+    "placeholders": {
+      "employer": {
+        "type": "String"
+      }
+    }
+  },
+  "groupCoverTitle": "आपका समूह कवर",
+  "groupCoverFrom": "{employer} की ओर से कवर",
+  "@groupCoverFrom": {
+    "placeholders": {
+      "employer": {
+        "type": "String"
+      }
+    }
+  },
+  "groupCoverFromEmployer": "आपके नियोक्ता की ओर से कवर",
+  "groupCoverNote": "समूह कवर आमतौर पर नौकरी छोड़ने पर समाप्त हो जाता है। देखें कि आपके अपने नाम पर कितना कवर है।",
+  "groupPolicyCount": "{count, plural, =1{1 समूह पॉलिसी} other{{count} समूह पॉलिसियाँ}}",
+  "@groupPolicyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewConsolidated": "एकीकृत विश्लेषण देखें",
+  "consolidatedTitle": "एकीकृत विश्लेषण",
+  "totalHealthCover": "कुल स्वास्थ्य कवर",
+  "totalHealthCoverNote": "केवल सत्यापित, चालू स्वास्थ्य पॉलिसियाँ",
+  "groupPoliciesHeader": "समूह पॉलिसियाँ",
+  "retailPoliciesHeader": "आपकी अपनी पॉलिसियाँ",
+  "gapsHeader": "ध्यान देने योग्य कमियाँ",
+  "noGapsConsolidated": "हमारे पढ़े गए विवरण में कोई कमी नहीं मिली।",
+  "renewalDatesHeader": "नवीनीकरण की तारीखें",
+  "endsOnDate": "{date} को समाप्त",
+  "@endsOnDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "consolidatedEmptyTitle": "अभी कोई पॉलिसी नहीं",
+  "consolidatedEmptyBody": "पॉलिसी जोड़ें, या वह फ़ोन नंबर इस्तेमाल करें जो आपके नियोक्ता के पास दर्ज है।",
+  "roomRentValue": "कमरे का किराया: {value}",
+  "@roomRentValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "copayValue": "को-पे {pct}%",
+  "@copayValue": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "sumInsuredValue": "बीमित राशि {amount}",
+  "@sumInsuredValue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "severityHigh": "उच्च प्राथमिकता",
+  "severityMedium": "मध्यम प्राथमिकता",
+  "severityInfo": "जानकारी के लिए"
 }

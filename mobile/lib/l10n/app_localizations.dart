@@ -3001,6 +3001,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View'**
   String get notificationView;
+
+  /// No description provided for @groupBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get groupBadge;
+
+  /// No description provided for @groupBadgeFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Group policy from {employer}'**
+  String groupBadgeFrom(String employer);
+
+  /// No description provided for @groupCoverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your group cover'**
+  String get groupCoverTitle;
+
+  /// No description provided for @groupCoverFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover from {employer}'**
+  String groupCoverFrom(String employer);
+
+  /// No description provided for @groupCoverFromEmployer.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover from your employer'**
+  String get groupCoverFromEmployer;
+
+  /// No description provided for @groupCoverNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Group cover usually ends when you leave the job. Check what you hold on your own.'**
+  String get groupCoverNote;
+
+  /// No description provided for @groupPolicyCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 group policy} other{{count} group policies}}'**
+  String groupPolicyCount(int count);
+
+  /// No description provided for @viewConsolidated.
+  ///
+  /// In en, this message translates to:
+  /// **'See consolidated analysis'**
+  String get viewConsolidated;
+
+  /// No description provided for @consolidatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Consolidated analysis'**
+  String get consolidatedTitle;
+
+  /// No description provided for @totalHealthCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Total health cover'**
+  String get totalHealthCover;
+
+  /// No description provided for @totalHealthCoverNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified, active health policies only'**
+  String get totalHealthCoverNote;
+
+  /// No description provided for @groupPoliciesHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Group policies'**
+  String get groupPoliciesHeader;
+
+  /// No description provided for @retailPoliciesHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own policies'**
+  String get retailPoliciesHeader;
+
+  /// No description provided for @gapsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Gaps worth a look'**
+  String get gapsHeader;
+
+  /// No description provided for @noGapsConsolidated.
+  ///
+  /// In en, this message translates to:
+  /// **'No gaps found in what we could read.'**
+  String get noGapsConsolidated;
+
+  /// No description provided for @renewalDatesHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Renewal dates'**
+  String get renewalDatesHeader;
+
+  /// No description provided for @endsOnDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {date}'**
+  String endsOnDate(String date);
+
+  /// No description provided for @consolidatedEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No policies yet'**
+  String get consolidatedEmptyTitle;
+
+  /// No description provided for @consolidatedEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a policy, or sign in with the phone number your employer has on file.'**
+  String get consolidatedEmptyBody;
+
+  /// No description provided for @roomRentValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Room rent: {value}'**
+  String roomRentValue(String value);
+
+  /// No description provided for @copayValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Co-pay {pct}%'**
+  String copayValue(String pct);
+
+  /// No description provided for @sumInsuredValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Sum insured {amount}'**
+  String sumInsuredValue(String amount);
+
+  /// No description provided for @severityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High priority'**
+  String get severityHigh;
+
+  /// No description provided for @severityMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium priority'**
+  String get severityMedium;
+
+  /// No description provided for @severityInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'For your information'**
+  String get severityInfo;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

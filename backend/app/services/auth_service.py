@@ -20,6 +20,7 @@ from app.core.security import (
 from app.models import OtpChallenge, RefreshToken, User
 from app.services.audit import audit
 from app.services.contact_consent import set_contact_consent
+from app.services.gmc import link_user_at_login
 from app.services.otp_sender import get_otp_sender
 
 _E164 = re.compile(r"^\+[1-9]\d{7,14}$")
@@ -124,6 +125,7 @@ def sign_in(
     elif user.deletion_requested_at is not None:
         user.deletion_requested_at = None  # logging in during the grace period cancels deletion
         audit(db, "account_deletion_cancelled", user.id, ip=ip)
+    link_user_at_login(db, user, identifier)  # employee who signs up after their employer's import
     audit(db, "login", user.id, ip=ip, new_user=is_new, method=method)
     db.commit()
     return user, is_new

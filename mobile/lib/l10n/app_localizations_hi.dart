@@ -1626,4 +1626,100 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get notificationView => 'देखें';
+
+  @override
+  String get groupBadge => 'समूह';
+
+  @override
+  String groupBadgeFrom(String employer) {
+    return '$employer की समूह पॉलिसी';
+  }
+
+  @override
+  String get groupCoverTitle => 'आपका समूह कवर';
+
+  @override
+  String groupCoverFrom(String employer) {
+    return '$employer की ओर से कवर';
+  }
+
+  @override
+  String get groupCoverFromEmployer => 'आपके नियोक्ता की ओर से कवर';
+
+  @override
+  String get groupCoverNote =>
+      'समूह कवर आमतौर पर नौकरी छोड़ने पर समाप्त हो जाता है। देखें कि आपके अपने नाम पर कितना कवर है।';
+
+  @override
+  String groupPolicyCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count समूह पॉलिसियाँ',
+      one: '1 समूह पॉलिसी',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get viewConsolidated => 'एकीकृत विश्लेषण देखें';
+
+  @override
+  String get consolidatedTitle => 'एकीकृत विश्लेषण';
+
+  @override
+  String get totalHealthCover => 'कुल स्वास्थ्य कवर';
+
+  @override
+  String get totalHealthCoverNote => 'केवल सत्यापित, चालू स्वास्थ्य पॉलिसियाँ';
+
+  @override
+  String get groupPoliciesHeader => 'समूह पॉलिसियाँ';
+
+  @override
+  String get retailPoliciesHeader => 'आपकी अपनी पॉलिसियाँ';
+
+  @override
+  String get gapsHeader => 'ध्यान देने योग्य कमियाँ';
+
+  @override
+  String get noGapsConsolidated => 'हमारे पढ़े गए विवरण में कोई कमी नहीं मिली।';
+
+  @override
+  String get renewalDatesHeader => 'नवीनीकरण की तारीखें';
+
+  @override
+  String endsOnDate(String date) {
+    return '$date को समाप्त';
+  }
+
+  @override
+  String get consolidatedEmptyTitle => 'अभी कोई पॉलिसी नहीं';
+
+  @override
+  String get consolidatedEmptyBody => 'पॉलिसी जोड़ें, या वह फ़ोन नंबर इस्तेमाल करें जो आपके नियोक्ता के पास दर्ज है।';
+
+  @override
+  String roomRentValue(String value) {
+    return 'कमरे का किराया: $value';
+  }
+
+  @override
+  String copayValue(String pct) {
+    return 'को-पे $pct%';
+  }
+
+  @override
+  String sumInsuredValue(String amount) {
+    return 'बीमित राशि $amount';
+  }
+
+  @override
+  String get severityHigh => 'उच्च प्राथमिकता';
+
+  @override
+  String get severityMedium => 'मध्यम प्राथमिकता';
+
+  @override
+  String get severityInfo => 'जानकारी के लिए';
 }

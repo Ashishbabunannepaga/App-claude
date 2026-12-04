@@ -6,21 +6,26 @@ from decimal import Decimal
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Column,
     Date,
     DateTime,
     Float,
     ForeignKey,
+    ForeignKeyConstraint,
+    Index,
     Integer,
+    LargeBinary,
     Numeric,
     String,
     Table,
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.core.config import get_settings
 from app.core.db import Base
@@ -44,6 +49,11 @@ class PolicyType(str, enum.Enum):
     other = "other"
 
 
+class PolicyKind(str, enum.Enum):
+    group = "group"
+    retail = "retail"
+
+
 class DocumentStatus(str, enum.Enum):
     uploaded = "uploaded"
     processing = "processing"
@@ -53,6 +63,9 @@ class DocumentStatus(str, enum.Enum):
 
 class User(TimestampMixin, Base):
     __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint("org_role IS NULL OR organisation_id IS NOT NULL", name="ck_users_org_role_requires_org"),
+    )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
     phone: Mapped[str | None] = mapped_column(String(20), unique=True)
@@ -72,6 +85,17 @@ class User(TimestampMixin, Base):
     notify_renewals: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     notify_processing: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     preferred_language: Mapped[str] = mapped_column(String(5), default="en", server_default="en")
+    # Group (GMC) tenancy. NULL organisation = retail user (the original behaviour).
+    organisation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("organisations.id", ondelete="SET NULL"), index=True
+    )
+    org_role: Mapped[str | None] = mapped_column(String(20))  # employee | hr_admin | broker_ops
+
+    @validates("organisation_id")
+    def _clear_role_without_org(self, _key: str, value: uuid.UUID | None) -> uuid.UUID | None:
+        if value is None:
+            self.org_role = None  # a role never outlives the organisation it was granted in
+        return value
 
     @property
     def contact_consent(self) -> bool:
@@ -141,6 +165,7 @@ class Document(TimestampMixin, Base):
 
 class Policy(TimestampMixin, Base):
     __tablename__ = "policies"
+    __table_args__ = (CheckConstraint("policy_kind IN ('group', 'retail')", name="ck_policies_policy_kind"),)
 
     id: Mapped[uuid.UUID] = _uuid_pk()
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
@@ -165,6 +190,18 @@ class Policy(TimestampMixin, Base):
     review_outcome: Mapped[str | None] = mapped_column(String(20))
     review_note: Mapped[str | None] = mapped_column(String(500))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    # Group (GMC) cover materialised for an employee; retail rows keep the defaults / NULLs.
+    policy_kind: Mapped[str] = mapped_column(String(10), default=PolicyKind.retail.value, server_default="retail")
+    master_policy_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("master_policies.id", ondelete="SET NULL"), index=True
+    )
+    tpa_name: Mapped[str | None] = mapped_column(String(120))
+    room_rent_limit: Mapped[str | None] = mapped_column(String(120))
+    room_rent_pct_si: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    room_rent_cap_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    copay_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    sub_limits: Mapped[dict | None] = mapped_column(JSONB)
+    waiting_periods: Mapped[dict | None] = mapped_column(JSONB)
 
     document: Mapped[Document | None] = relationship(back_populates="policy")
     members: Mapped[list[FamilyMember]] = relationship(secondary=policy_members, lazy="selectin")
@@ -206,6 +243,7 @@ class AuditLog(Base):
 
     id: Mapped[uuid.UUID] = _uuid_pk()
     user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    organisation_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
     action: Mapped[str] = mapped_column(String(50))
     entity: Mapped[str | None] = mapped_column(String(50))
     entity_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
@@ -292,3 +330,117 @@ class RewardEvent(Base):
     ref: Mapped[str] = mapped_column(String(64), default="")
     coins: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ---- Group mediclaim (GMC): employer-side source of truth ----------------------------------------
+# Every query on the four tenant tables goes through app.api.tenancy.scoped (see docs/GMC-ARCHITECTURE.md 3.2).
+
+
+class Organisation(TimestampMixin, Base):
+    __tablename__ = "organisations"
+    __table_args__ = (UniqueConstraint("code", name="uq_organisations_code"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    code: Mapped[str] = mapped_column(String(40))
+    name: Mapped[str] = mapped_column(String(200))
+    corporate_group: Mapped[str | None] = mapped_column(String(200))
+    gst_number: Mapped[str | None] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(20), default="active", server_default="active")
+    source_system: Mapped[str | None] = mapped_column(String(20))
+    source_ref: Mapped[str | None] = mapped_column(String(64))
+
+
+class MasterPolicy(TimestampMixin, Base):
+    __tablename__ = "master_policies"
+    __table_args__ = (
+        UniqueConstraint("organisation_id", "policy_number", "start_date", name="uq_master_policy_org_number_start"),
+        UniqueConstraint("id", "organisation_id", name="uq_master_policies_id_org"),  # target of certificates' FK
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    organisation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organisations.id", ondelete="CASCADE"), index=True)
+    policy_number: Mapped[str] = mapped_column(String(80))
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date] = mapped_column(Date, index=True)
+    policy_name: Mapped[str | None] = mapped_column(String(200))
+    insurer: Mapped[str] = mapped_column(String(120))
+    tpa_name: Mapped[str | None] = mapped_column(String(120))
+    base_sum_insured: Mapped[Decimal | None] = mapped_column(Numeric(16, 2))
+    status: Mapped[str] = mapped_column(String(20), default="active", server_default="active")
+    room_rent_limit: Mapped[str | None] = mapped_column(String(120))
+    room_rent_pct_si: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    room_rent_cap_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    copay_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    sub_limits: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    waiting_periods: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    benefits: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    source_system: Mapped[str | None] = mapped_column(String(20))
+    source_ref: Mapped[str | None] = mapped_column(String(64))
+
+
+class Member(TimestampMixin, Base):
+    """An insured person within an organisation. Phone, email and UHID are stored encrypted (app.core.crypto)."""
+
+    __tablename__ = "members"
+    __table_args__ = (
+        UniqueConstraint("organisation_id", "employee_id", name="uq_members_org_employee"),
+        UniqueConstraint("id", "organisation_id", name="uq_members_id_org"),  # target of certificates' FK
+        Index(
+            "uq_members_org_user",
+            "organisation_id",
+            "user_id",
+            unique=True,
+            postgresql_where=text("user_id IS NOT NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    organisation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organisations.id", ondelete="CASCADE"), index=True)
+    employee_id: Mapped[str] = mapped_column(String(60))
+    full_name: Mapped[str] = mapped_column(String(120))
+    date_of_birth: Mapped[date | None] = mapped_column(Date)
+    gender: Mapped[str | None] = mapped_column(String(10))
+    email_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    phone_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    uhid_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    email_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    phone_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    link_status: Mapped[str] = mapped_column(String(20), default="unlinked", server_default="unlinked")
+    status: Mapped[str] = mapped_column(String(20), default="active", server_default="active")
+    source_ref: Mapped[str | None] = mapped_column(String(64))
+
+
+class Certificate(TimestampMixin, Base):
+    """A member's cover under a master policy (dhAIrya ActiveRegistry)."""
+
+    __tablename__ = "certificates"
+    __table_args__ = (
+        UniqueConstraint("master_policy_id", "member_id", name="uq_certificates_master_member"),
+        # A certificate's organisation must equal its master policy's and its member's (no cross-tenant rows).
+        ForeignKeyConstraint(
+            ["master_policy_id", "organisation_id"],
+            ["master_policies.id", "master_policies.organisation_id"],
+            ondelete="CASCADE",
+            name="fk_certificates_master_policy_org",
+        ),
+        ForeignKeyConstraint(
+            ["member_id", "organisation_id"],
+            ["members.id", "members.organisation_id"],
+            ondelete="CASCADE",
+            name="fk_certificates_member_org",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    organisation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organisations.id", ondelete="CASCADE"), index=True)
+    master_policy_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("master_policies.id", ondelete="CASCADE"), index=True
+    )
+    member_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"), index=True)
+    relation: Mapped[str] = mapped_column(String(20))
+    sum_insured: Mapped[Decimal] = mapped_column(Numeric(16, 2))
+    status: Mapped[str] = mapped_column(String(20))
+    date_of_joining: Mapped[date | None] = mapped_column(Date)
+    date_of_exit: Mapped[date | None] = mapped_column(Date)
+    policy_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("policies.id", ondelete="SET NULL"), unique=True)

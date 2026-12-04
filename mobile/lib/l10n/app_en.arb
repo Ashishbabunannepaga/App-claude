@@ -845,5 +845,79 @@
   "themeSystem": "Same as phone",
   "themeLight": "Light",
   "themeDark": "Dark",
-  "notificationView": "View"
+  "notificationView": "View",
+  "groupBadge": "Group",
+  "groupBadgeFrom": "Group policy from {employer}",
+  "@groupBadgeFrom": {
+    "placeholders": {
+      "employer": {
+        "type": "String"
+      }
+    }
+  },
+  "groupCoverTitle": "Your group cover",
+  "groupCoverFrom": "Cover from {employer}",
+  "@groupCoverFrom": {
+    "placeholders": {
+      "employer": {
+        "type": "String"
+      }
+    }
+  },
+  "groupCoverFromEmployer": "Cover from your employer",
+  "groupCoverNote": "Group cover usually ends when you leave the job. Check what you hold on your own.",
+  "groupPolicyCount": "{count, plural, =1{1 group policy} other{{count} group policies}}",
+  "@groupPolicyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewConsolidated": "See consolidated analysis",
+  "consolidatedTitle": "Consolidated analysis",
+  "totalHealthCover": "Total health cover",
+  "totalHealthCoverNote": "Verified, active health policies only",
+  "groupPoliciesHeader": "Group policies",
+  "retailPoliciesHeader": "Your own policies",
+  "gapsHeader": "Gaps worth a look",
+  "noGapsConsolidated": "No gaps found in what we could read.",
+  "renewalDatesHeader": "Renewal dates",
+  "endsOnDate": "Ends {date}",
+  "@endsOnDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "consolidatedEmptyTitle": "No policies yet",
+  "consolidatedEmptyBody": "Add a policy, or sign in with the phone number your employer has on file.",
+  "roomRentValue": "Room rent: {value}",
+  "@roomRentValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "copayValue": "Co-pay {pct}%",
+  "@copayValue": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "sumInsuredValue": "Sum insured {amount}",
+  "@sumInsuredValue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "severityHigh": "High priority",
+  "severityMedium": "Medium priority",
+  "severityInfo": "For your information"
 }

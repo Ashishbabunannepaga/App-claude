@@ -10,6 +10,7 @@ import '../../../core/widgets/demo_badge.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../../core/widgets/async_states.dart';
 import '../../../core/widgets/policy_card.dart';
+import '../../group/group_widgets.dart';
 import '../data/models.dart';
 import '../data/policy_repository.dart';
 import 'claim_guide.dart';
@@ -167,6 +168,7 @@ class _Header extends StatelessWidget {
               policy.policyType == 'motor' ? context.l10n.idv : context.l10n.cover,
               style: TextStyle(color: AppColors.textSecondary),
             ),
+            if (policy.isGroup) ...[const SizedBox(height: AppSpacing.sm), GroupLine(policy: policy)],
             const SizedBox(height: AppSpacing.md),
             StatusChip(policy: policy),
             const SizedBox(height: AppSpacing.sm),

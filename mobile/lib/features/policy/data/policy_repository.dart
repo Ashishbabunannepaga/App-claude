@@ -134,6 +134,11 @@ class PolicyRepository {
     return Insights.fromJson(res.data!);
   });
 
+  Future<Consolidated> consolidated() => _call(() async {
+    final res = await _dio.get<Map<String, dynamic>>('/portfolio/consolidated');
+    return Consolidated.fromJson(res.data!);
+  });
+
   Future<Comparison> compare(List<String> ids) => _call(() async {
     final res = await _dio.get<Map<String, dynamic>>(
       '/policies/compare',
@@ -173,11 +178,15 @@ final clausesProvider = FutureProvider.autoDispose.family<List<Clause>, String>(
 
 final insightsProvider = FutureProvider<Insights>((ref) => ref.watch(policyRepositoryProvider).insights());
 
+/// Group (GMC) + retail cover in one view. Home reads `.value` only, so a failure here never breaks it.
+final consolidatedProvider = FutureProvider<Consolidated>((ref) => ref.watch(policyRepositoryProvider).consolidated());
+
 /// Call after any change to policies so every list/summary refreshes.
 void invalidatePolicies(WidgetRef ref, [String? policyId]) {
   ref.invalidate(policiesProvider);
   ref.invalidate(portfolioProvider);
   ref.invalidate(insightsProvider);
+  ref.invalidate(consolidatedProvider);
   if (policyId != null) {
     ref.invalidate(policyProvider(policyId));
     ref.invalidate(summaryProvider(policyId));

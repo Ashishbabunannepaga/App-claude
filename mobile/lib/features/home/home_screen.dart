@@ -14,6 +14,7 @@ import '../account/data/account_repository.dart';
 import '../auth/data/auth_controller.dart';
 import '../coverage/coverage_data.dart';
 import '../coverage/coverage_widgets.dart';
+import '../group/group_widgets.dart';
 import '../insights/insights_screen.dart';
 import '../policy/data/models.dart';
 import '../policy/data/policy_repository.dart';
@@ -70,6 +71,7 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                   ],
+                  const GroupCoverSection(),
                   const _TopInsights(),
                   if (s.totalPolicies > 0) ...[
                     SectionHeader(

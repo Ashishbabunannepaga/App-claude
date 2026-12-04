@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from cryptography.fernet import Fernet
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -25,6 +26,10 @@ class Settings(BaseSettings):
     # Auth
     jwt_secret: str = "dev-only-insecure-secret-change-me"
     otp_hmac_secret: str = "dev-only-insecure-otp-secret"
+    # PII at rest (group/GMC member phone, email, UHID). Fernet key (urlsafe base64) + HMAC key for matching.
+    # Dev defaults are public on purpose and are refused in production. Rotating the Fernet key needs a re-encrypt.
+    pii_encryption_key: str = "dev-only-insecure-pii-key-AAAAAAAAAAAAAAAAA="
+    pii_hmac_key: str = "dev-only-insecure-pii-hmac-key"
     access_token_ttl_minutes: int = 15
     refresh_token_ttl_days: int = 30
     otp_ttl_seconds: int = 300
@@ -95,6 +100,9 @@ class Settings(BaseSettings):
     # Admin API (read-mostly ops view). Unset = admin disabled.
     admin_api_token: str | None = None
 
+    # Group cover: a room-rent cap below this INR/day is flagged as a gap in /portfolio/consolidated.
+    room_rent_low_threshold: float = 5000
+
     # Leads feed for CapitUp's LMS: only users who opted in to be contacted. Unset = feed disabled.
     leads_api_token: str | None = None
 
@@ -107,12 +115,32 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _guard_production(self) -> "Settings":
+        if self.env not in ("development", "test"):
+            # Staging holds real employee data too: the public dev PII keys are never acceptable there.
+            problems = []
+            if self.pii_encryption_key.startswith("dev-only"):
+                problems.append("PII_ENCRYPTION_KEY must be set")
+            if self.pii_hmac_key.startswith("dev-only"):
+                problems.append("PII_HMAC_KEY must be set")
+            if problems:
+                raise ValueError("; ".join(problems))
         if self.env == "production":
             problems = []
             if self.jwt_secret.startswith("dev-only") or len(self.jwt_secret) < 32:
                 problems.append("JWT_SECRET must be a strong secret")
             if self.otp_hmac_secret.startswith("dev-only"):
                 problems.append("OTP_HMAC_SECRET must be set")
+            if len({self.jwt_secret, self.pii_hmac_key, self.pii_encryption_key}) < 3:
+                problems.append("JWT_SECRET, PII_HMAC_KEY and PII_ENCRYPTION_KEY must all be different")
+            if self.pii_encryption_key.startswith("dev-only"):
+                problems.append("PII_ENCRYPTION_KEY must be set")
+            else:
+                try:
+                    Fernet(self.pii_encryption_key.encode())
+                except ValueError:
+                    problems.append("PII_ENCRYPTION_KEY must be a valid Fernet key")
+            if self.pii_hmac_key.startswith("dev-only") or len(self.pii_hmac_key) < 32:
+                problems.append("PII_HMAC_KEY must be a strong secret (32+ characters)")
             if self.ai_provider == "mock" or self.embedding_provider == "hashing":
                 problems.append("MOCK AI/embedding providers are not allowed in production")
             if self.otp_sender == "console":

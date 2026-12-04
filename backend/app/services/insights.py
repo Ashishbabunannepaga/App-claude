@@ -6,12 +6,14 @@ insurer or product — that would be regulated advice (IRDAI) and needs a licens
 
 import uuid
 from dataclasses import asdict, dataclass
+from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import FamilyMember, Policy
+from app.core.config import get_settings
+from app.models import FamilyMember, MasterPolicy, Organisation, Policy
 from app.services.health_check import health_check
 from app.services.policy_service import days_to_expiry, policy_status
 
@@ -202,3 +204,170 @@ def portfolio_insights(db: Session, user_id: uuid.UUID) -> list[dict]:
 
     out.sort(key=lambda i: SEVERITY_ORDER[i.severity])
     return [asdict(i) for i in out]
+
+
+# ---- Consolidated view: retail and group (GMC) policies of one user ---------------------------
+
+TOPUP_PLAN_TYPES = {"topup", "top_up", "top-up", "super_topup", "super-topup", "super_top_up", "supertopup"}
+TOPUP_THRESHOLD = Decimal(1_000_000)
+GROUP_ENDS_SOON_DAYS = 30
+HIGH_COPAY_PCT = Decimal(10)
+
+
+def _kind(p: Policy) -> str:
+    return "group" if p.policy_kind == "group" else "retail"
+
+
+def _has_topup(p: Policy) -> bool:
+    plan_type = str((p.details or {}).get("plan_type") or "").strip().lower().replace(" ", "_")
+    return plan_type in TOPUP_PLAN_TYPES
+
+
+def _low_room_rent(p: Policy) -> bool:
+    # Only structured values count: an unparsed (NULL) field never raises a gap.
+    if p.room_rent_pct_si is not None and p.room_rent_pct_si <= 1:
+        return True
+    cap = p.room_rent_cap_amount
+    if cap is not None and cap < Decimal(str(get_settings().room_rent_low_threshold)):
+        return True
+    return any(f["key"] == "room_rent_limit" for f in health_check(p)["attention"])
+
+
+def _consolidated_gaps(live_health: list[Policy], total_si: Decimal) -> list[Insight]:
+    out: list[Insight] = []
+    if not live_health:
+        return out
+    if total_si < TOPUP_THRESHOLD and not any(_has_topup(p) for p in live_health):
+        out.append(
+            Insight(
+                "gap:no-topup",
+                "medium",
+                "gap",
+                f"Health cover of {_lakh(total_si)} and no top-up cover found",
+                "None of the health policies you have added is marked as a top-up or super top-up. "
+                "Check whether your total cover matches your needs.",
+            )
+        )
+    for p in live_health:
+        if _low_room_rent(p):
+            out.append(
+                Insight(
+                    f"gap:low-room-rent:{p.id}",
+                    "medium",
+                    "gap",
+                    f"Room rent is limited · {p.insurer or 'health policy'}",
+                    f"{p.room_rent_limit or 'A room-rent limit applies'}. Choosing a costlier room can reduce what "
+                    "is paid for the whole bill.",
+                    "Policy health",
+                    f"/policy/{p.id}/health",
+                    str(p.id),
+                )
+            )
+        if p.copay_pct is not None and p.copay_pct >= HIGH_COPAY_PCT:
+            out.append(
+                Insight(
+                    f"gap:high-copay:{p.id}",
+                    "info",
+                    "gap",
+                    f"{p.copay_pct:g}% co-payment · {p.insurer or 'health policy'}",
+                    "You pay this share of each admissible claim yourself.",
+                    "View policy",
+                    f"/policy/{p.id}",
+                    str(p.id),
+                )
+            )
+        days = days_to_expiry(p)
+        if _kind(p) == "group" and days is not None and 0 <= days <= GROUP_ENDS_SOON_DAYS:
+            out.append(
+                Insight(
+                    f"gap:group-ends-soon:{p.id}",
+                    "high",
+                    "gap",
+                    f"Group health cover ends in {days} days",
+                    "Check with your employer whether it renews, and what happens to your cover if it does not.",
+                    "View policy",
+                    f"/policy/{p.id}",
+                    str(p.id),
+                )
+            )
+    if all(_kind(p) == "group" for p in live_health):
+        out.append(
+            Insight(
+                "gap:group-only-cover",
+                "medium",
+                "gap",
+                "Your only health cover is through your employer",
+                "Group cover usually ends when you leave the job or the employer's policy is not renewed. "
+                "Check what continuity or conversion options the policy offers.",
+            )
+        )
+    return out
+
+
+def consolidated(db: Session, user_id: uuid.UUID, today: date | None = None) -> dict:
+    """Retail and group policies of one user in one view. Scoped by Policy.user_id only (no organisation input)."""
+    today = today or date.today()
+    policies = db.scalars(select(Policy).where(Policy.user_id == user_id)).all()
+    org_names = {
+        mp_id: name
+        for mp_id, name in db.execute(
+            select(MasterPolicy.id, Organisation.name)
+            .join(Organisation, Organisation.id == MasterPolicy.organisation_id)
+            .where(MasterPolicy.id.in_([p.master_policy_id for p in policies if p.master_policy_id]))
+        )
+    }
+    counted = [p for p in policies if p.verified and policy_status(p, today) != "expired"]
+    live_health = [p for p in counted if p.policy_type == "health"]
+    total_si = sum((p.sum_insured or Decimal(0) for p in live_health), Decimal(0))
+
+    # Reuse the existing rules unchanged; add only the new ones, merged by id and sorted like portfolio_insights.
+    merged: dict[str, dict] = {i["id"]: i for i in portfolio_insights(db, user_id)}
+    for gap in _consolidated_gaps(live_health, total_si):
+        merged[gap.id] = asdict(gap)
+    gaps = sorted(merged.values(), key=lambda i: SEVERITY_ORDER[i["severity"]])
+
+    renewals = sorted(
+        (
+            {
+                "policy_id": str(p.id),
+                "end_date": p.end_date,
+                "days_to_expiry": days_to_expiry(p, today),
+                "kind": _kind(p),
+                "expired": days_to_expiry(p, today) < 0,
+            }
+            for p in policies
+            if p.verified and p.end_date
+        ),
+        key=lambda r: r["end_date"],
+    )
+    return {
+        "as_of": today,
+        "totals": {
+            "health_sum_insured": float(total_si),
+            "policy_count": len(counted),
+            "group_count": sum(1 for p in counted if _kind(p) == "group"),
+            "retail_count": sum(1 for p in counted if _kind(p) == "retail"),
+        },
+        "policies": [
+            {
+                "id": str(p.id),
+                "kind": _kind(p),
+                "policy_type": p.policy_type,
+                "insurer": p.insurer,
+                "plan_name": p.plan_name,
+                "organisation_name": org_names.get(p.master_policy_id),
+                "sum_insured": float(p.sum_insured) if p.sum_insured is not None else None,
+                "end_date": p.end_date,
+                "days_to_expiry": days_to_expiry(p, today),
+                "status": policy_status(p, today),
+                "room_rent_limit": p.room_rent_limit,
+                "copay_pct": float(p.copay_pct) if p.copay_pct is not None else None,
+                "has_topup": _has_topup(p),
+                "verified": p.verified,
+            }
+            for p in sorted(policies, key=lambda p: (p.end_date is None, p.end_date))
+        ],
+        "gaps": gaps,
+        "renewals": renewals,
+        "disclaimer": DISCLAIMER,
+    }

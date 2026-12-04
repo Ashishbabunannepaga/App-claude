@@ -17,6 +17,7 @@ engine = create_engine(
     _url,
     pool_pre_ping=True,
     pool_timeout=10,
+    hide_parameters=True,  # SQL errors must not echo bound values (they can be personal data)
     connect_args={"connect_timeout": 5} if _url.startswith("postgresql") else {},
 )
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
