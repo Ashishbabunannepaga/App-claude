@@ -154,6 +154,7 @@ void main() {
       addTearDown(t.view.reset);
       await t.pumpWidget(
         ProviderScope(
+          retry: (_, _) => null, // Riverpod 3 retries failed providers with backoff; the error must show at once
           overrides: [policyRepositoryProvider.overrideWithValue(repo)],
           child: MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
