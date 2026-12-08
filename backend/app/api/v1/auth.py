@@ -16,10 +16,13 @@ def _expires_in() -> int:
 
 @router.post("/otp/request", response_model=OtpRequestOut)
 def request_otp(body: OtpRequest, request: Request, db: DB) -> OtpRequestOut:
-    challenge = auth_service.request_otp(db, body.identifier, client_ip(request))
+    challenge, channel = auth_service.request_otp(db, body.identifier, client_ip(request))
     s = get_settings()
     return OtpRequestOut(
-        identifier=challenge.identifier, expires_in=s.otp_ttl_seconds, resend_after=s.otp_resend_cooldown_seconds
+        identifier=challenge.identifier,
+        expires_in=s.otp_ttl_seconds,
+        resend_after=s.otp_resend_cooldown_seconds,
+        channel=channel,
     )
 
 

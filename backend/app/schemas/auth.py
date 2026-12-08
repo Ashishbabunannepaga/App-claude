@@ -11,6 +11,7 @@ class OtpRequestOut(BaseModel):
     identifier: str
     expires_in: int
     resend_after: int
+    channel: str = Field("sms", description="Where the code went: whatsapp | sms | console (dev)")
 
 
 class OtpVerify(BaseModel):

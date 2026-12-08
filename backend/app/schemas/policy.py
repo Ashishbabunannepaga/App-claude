@@ -114,8 +114,17 @@ class PolicyOut(BaseModel):
     renewal_status: Literal["pending", "renewed", "not_renewing"]
     members: list[MemberOut]
     nominees: list[NomineeOut]
+    policy_kind: Literal["group", "retail"] = "retail"
+    tpa_name: str | None = None
+    ai_analysed_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class AnalyseOut(BaseModel):
+    status: Literal["processing", "ready"]
+    policy_id: uuid.UUID
+    document_id: uuid.UUID | None = None
 
 
 class SummaryOut(BaseModel):

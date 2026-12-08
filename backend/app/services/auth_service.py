@@ -48,7 +48,8 @@ def _is_review_login(identifier: str) -> bool:
     return bool(s.review_login_identifier and s.review_login_code and identifier == s.review_login_identifier)
 
 
-def request_otp(db: Session, raw_identifier: str, ip: str | None) -> OtpChallenge:
+def request_otp(db: Session, raw_identifier: str, ip: str | None) -> tuple[OtpChallenge, str]:
+    """Create a challenge and send the code. Returns the challenge and the channel the code went out on."""
     s = get_settings()
     identifier = normalise_identifier(raw_identifier)
     limiter.hit(f"otp:ip:{ip}", limit=20, window_seconds=3600)
@@ -68,9 +69,10 @@ def request_otp(db: Session, raw_identifier: str, ip: str | None) -> OtpChalleng
     )
     db.add(challenge)
     db.commit()
+    channel = "sms"
     if not _is_review_login(identifier):
-        get_otp_sender().send(identifier, code)
-    return challenge
+        channel = get_otp_sender().send(identifier, code) or "sms"
+    return challenge, channel
 
 
 def verify_otp(

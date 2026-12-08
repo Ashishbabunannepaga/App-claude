@@ -14,6 +14,7 @@ from app.api.v1 import (
     documents,
     family,
     files,
+    gmc,
     intelligence,
     leads,
     me,
@@ -58,6 +59,7 @@ def create_app() -> FastAPI:
         files,
         admin,
         org,
+        gmc,
         leads,
     ):
         app.include_router(module.router, prefix=s.api_prefix)

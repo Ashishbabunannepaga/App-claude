@@ -4,6 +4,7 @@ from functools import lru_cache
 from typing import Any
 
 from app.ai import prompts
+from app.ai.consent_guard import assert_cloud_ai_allowed
 from app.ai.guardrails import fit_pages, redact
 from app.ai.providers.base import AIProvider
 from app.core.config import get_settings
@@ -23,6 +24,7 @@ class AIGateway:
         return self.provider.name
 
     def extract_policy(self, text: str) -> dict[str, Any]:
+        assert_cloud_ai_allowed()
         fitted, trimmed = fit_pages(redact(text), MAX_EXTRACT_CHARS)
         if trimmed:
             log.warning(
@@ -38,6 +40,7 @@ class AIGateway:
         )
 
     def summarise(self, structured: dict[str, Any], excerpts: str, language: str = "en") -> dict[str, Any]:
+        assert_cloud_ai_allowed()
         prompt = prompts.SUMMARY_PROMPT.format(
             policy_type=structured.get("policy_type", "insurance"),
             structured=json.dumps(structured, default=str, indent=1),
@@ -56,6 +59,7 @@ class AIGateway:
         language: str = "en",
         notes: list[str] | None = None,
     ) -> dict[str, Any]:
+        assert_cloud_ai_allowed()
         excerpts = "\n\n".join(f"[{cid}] {redact(text)}" for cid, text in chunks) or "(none)"
         prompt = prompts.QA_PROMPT.format(
             structured=json.dumps(structured, default=str, indent=1),

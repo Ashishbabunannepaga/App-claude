@@ -81,6 +81,11 @@ class User(TimestampMixin, Base):
     contact_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     contact_consent_version: Mapped[str | None] = mapped_column(String(20))
     contact_consent_withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    # Separate, optional consent to let an AI provider read the user's policies (analysis, summaries, Ask AI).
+    # NULL = never send anything of this user's to an AI or embedding provider (app/services/ai_consent.py).
+    ai_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ai_consent_version: Mapped[str | None] = mapped_column(String(20))
+    ai_consent_withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deletion_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     notify_renewals: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     notify_processing: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
@@ -100,6 +105,10 @@ class User(TimestampMixin, Base):
     @property
     def contact_consent(self) -> bool:
         return self.contact_consent_at is not None
+
+    @property
+    def ai_consent(self) -> bool:
+        return self.ai_consent_at is not None
 
 
 class OtpChallenge(Base):
@@ -202,6 +211,8 @@ class Policy(TimestampMixin, Base):
     copay_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     sub_limits: Mapped[dict | None] = mapped_column(JSONB)
     waiting_periods: Mapped[dict | None] = mapped_column(JSONB)
+    # When the full AI reading ran (with the user's AI consent). NULL = basic on-server reading only.
+    ai_analysed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     document: Mapped[Document | None] = relationship(back_populates="policy")
     members: Mapped[list[FamilyMember]] = relationship(secondary=policy_members, lazy="selectin")
@@ -444,3 +455,21 @@ class Certificate(TimestampMixin, Base):
     date_of_joining: Mapped[date | None] = mapped_column(Date)
     date_of_exit: Mapped[date | None] = mapped_column(Date)
     policy_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("policies.id", ondelete="SET NULL"), unique=True)
+
+
+class GmcClaimAttempt(Base):
+    """One try at "find your company cover". Counted for lockout; holds no typed values (no ID, no birthday)."""
+
+    __tablename__ = "gmc_claim_attempts"
+    __table_args__ = (
+        Index("ix_gmc_claim_attempts_user_created", "user_id", "created_at"),
+        Index("ix_gmc_claim_attempts_member_created", "member_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    organisation_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("organisations.id", ondelete="SET NULL"))
+    member_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("members.id", ondelete="SET NULL"))
+    success: Mapped[bool] = mapped_column(Boolean, default=False)
+    reason: Mapped[str] = mapped_column(String(30))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

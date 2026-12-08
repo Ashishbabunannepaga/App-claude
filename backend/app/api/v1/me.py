@@ -3,6 +3,7 @@ from fastapi import APIRouter, Request
 from app.api.deps import DB, CurrentUser, client_ip
 from app.core.security import now_utc
 from app.schemas.user import UserOut, UserUpdate
+from app.services.ai_consent import set_ai_consent
 from app.services.audit import audit
 from app.services.auth_service import revoke_all
 from app.services.contact_consent import set_contact_consent
@@ -23,6 +24,9 @@ def update_me(body: UserUpdate, user: CurrentUser, db: DB, request: Request) -> 
     contact = changes.pop("contact_consent", None)
     if contact is not None:
         set_contact_consent(db, user, contact, ip=client_ip(request), source="profile")
+    ai = changes.pop("ai_consent", None)
+    if ai is not None:
+        set_ai_consent(db, user, ai, ip=client_ip(request), source="profile")
     for field, value in changes.items():
         setattr(user, field, value)
     db.commit()

@@ -22,6 +22,8 @@ class UserOut(BaseModel):
     preferred_language: str
     contact_consent: bool = False
     contact_consent_at: datetime | None = None
+    ai_consent: bool = False
+    ai_consent_at: datetime | None = None
     created_at: datetime
     deletion_requested_at: datetime | None
 
@@ -36,4 +38,7 @@ class UserUpdate(BaseModel):
     preferred_language: Language | None = None
     contact_consent: bool | None = Field(
         None, description="Optional: CapitUp's team may contact me about my policies (renewals, better cover)"
+    )
+    ai_consent: bool | None = Field(
+        None, description="Optional: let CapitUp's AI read my policies for analysis, summaries and Ask AI"
     )

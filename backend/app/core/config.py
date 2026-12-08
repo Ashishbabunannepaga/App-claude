@@ -36,9 +36,18 @@ class Settings(BaseSettings):
     otp_max_attempts: int = 5
     otp_resend_cooldown_seconds: int = 30
     otp_max_requests_per_hour: int = 5
-    otp_sender: Literal["console", "msg91"] = "console"
+    # How the login code reaches the user. "whatsapp" (Meta WhatsApp Cloud API, authentication template) is the
+    # cheapest per code in India; "msg91" is DLT SMS. With both configured, otp_fallback_sms sends by SMS when
+    # WhatsApp fails (number not on WhatsApp, template paused, API down).
+    otp_sender: Literal["console", "msg91", "whatsapp"] = "console"
     msg91_auth_key: str | None = None
     msg91_template_id: str | None = None
+    whatsapp_access_token: str | None = None  # system-user token from Meta Business Manager (secrets manager)
+    whatsapp_phone_number_id: str | None = None
+    whatsapp_otp_template: str = "capitup_login_otp"  # an approved AUTHENTICATION template with a copy-code button
+    whatsapp_template_language: str = "en"
+    whatsapp_api_version: str = "v21.0"
+    otp_fallback_sms: bool = True
     # Store-review demo login. Set ONLY via environment in the review environment.
     review_login_identifier: str | None = None
     review_login_code: str | None = None
@@ -47,6 +56,23 @@ class Settings(BaseSettings):
     privacy_policy_version: str = "2026-10-01"
     # Version of the optional "CapitUp may contact me" text the user agreed to.
     contact_consent_version: str = "2026-11-10"
+    # Version of the optional "let CapitUp AI read my policies" consent. Without it, nothing of the user's is ever
+    # sent to an AI or embedding provider: uploads get a basic on-server reading and Ask AI stays off.
+    ai_consent_version: str = "2026-12-08"
+
+    # "Find your company cover": an employee claims their GMC by company + employee ID + date of birth.
+    # Failures are counted in the database (not in memory), so a restart or a second replica doesn't reset them.
+    gmc_claim_max_failures_per_user: int = 5
+    gmc_claim_max_failures_per_member: int = 10  # across all accounts: stops guessing one colleague's birthday
+    gmc_claim_lock_hours: int = 24
+    # when_available: if the roster holds a mobile number for the employee, it must equal the OTP-verified number
+    # of the account claiming the cover (employee ID and birthday are known to colleagues and HR). off: ID + DOB only.
+    gmc_claim_phone_check: Literal["off", "when_available"] = "when_available"
+
+    # "Coming soon" features: off until the partner approvals they need exist (docs/ROADMAP-COMING-SOON.md).
+    feature_gmail_import: bool = False  # needs Google OAuth restricted-scope verification + CASA security assessment
+    feature_digilocker: bool = False  # needs DigiLocker requester registration (API Setu) + agreement
+    feature_email_forward_import: bool = False  # needs an inbound mail domain (e.g. Cloudflare Email Routing)
 
     # Storage
     storage_backend: Literal["local", "s3"] = "local"
@@ -145,6 +171,10 @@ class Settings(BaseSettings):
                 problems.append("MOCK AI/embedding providers are not allowed in production")
             if self.otp_sender == "console":
                 problems.append("console OTP sender is not allowed in production")
+            if self.otp_sender == "whatsapp" and not (self.whatsapp_access_token and self.whatsapp_phone_number_id):
+                problems.append(
+                    "WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID are required for OTP_SENDER=whatsapp"
+                )
             if self.storage_backend == "local":
                 problems.append("local storage is not allowed in production")
             if self.push_sender == "log":

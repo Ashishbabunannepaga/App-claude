@@ -104,7 +104,8 @@ def otp(monkeypatch) -> CapturingSender:
 
 @pytest.fixture
 def login(client, otp):
-    def _login(phone: str = "9876543210") -> dict:
+    def _login(phone: str = "9876543210", ai: bool = True) -> dict:
+        """Sign in. `ai` grants the opt-in AI consent, as most existing tests exercise the AI paths."""
         r = client.post("/api/v1/auth/otp/request", json={"identifier": phone})
         assert r.status_code == 200, r.text
         ident = r.json()["identifier"]
@@ -114,6 +115,9 @@ def login(client, otp):
         assert r.status_code == 200, r.text
         body = r.json()
         body["headers"] = {"Authorization": f"Bearer {body['access_token']}"}
+        if ai:
+            r = client.patch("/api/v1/me", json={"ai_consent": True}, headers=body["headers"])
+            assert r.status_code == 200, r.text
         return body
 
     return _login

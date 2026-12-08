@@ -4,6 +4,7 @@ import re
 from abc import ABC, abstractmethod
 from functools import lru_cache
 
+from app.ai.consent_guard import assert_cloud_ai_allowed
 from app.ai.providers.base import AIProviderError, post_with_retry
 from app.core.config import get_settings
 
@@ -26,6 +27,7 @@ class OpenAIEmbedder(EmbeddingProvider):
         self.api_key, self.model, self.dim, self.timeout = api_key, model, dim, timeout
 
     def embed(self, texts: list[str]) -> list[list[float]]:
+        assert_cloud_ai_allowed()
         out: list[list[float]] = []
         for i in range(0, len(texts), 64):
             resp = post_with_retry(
@@ -56,6 +58,7 @@ class GeminiEmbedder(EmbeddingProvider):
         return self._embed([text], "RETRIEVAL_QUERY")[0]
 
     def _embed(self, texts: list[str], task_type: str) -> list[list[float]]:
+        assert_cloud_ai_allowed()
         out: list[list[float]] = []
         for i in range(0, len(texts), 100):  # API limit: 100 texts per batch
             resp = post_with_retry(

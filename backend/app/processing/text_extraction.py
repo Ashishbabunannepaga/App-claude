@@ -7,6 +7,7 @@ from functools import lru_cache
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
+from app.ai.consent_guard import assert_cloud_ai_allowed, cloud_ai_allowed
 from app.core.config import get_settings
 
 log = logging.getLogger(__name__)
@@ -50,7 +51,9 @@ def _ocr_image(image) -> str:
     if provider == "none":
         raise ExtractionError("ocr_unavailable")
     if provider in ("gemini", "openai"):
-        return _vision_ocr(image, provider)
+        if cloud_ai_allowed():
+            return _vision_ocr(image, provider)
+        provider = "tesseract"  # no AI consent: read the page on our own server only
     if provider == "paddle":
         return _paddle_ocr(image)
     import pytesseract
@@ -63,7 +66,7 @@ def _ocr_image(image) -> str:
     except pytesseract.TesseractNotFoundError as exc:
         # Tesseract is a system program, often missing on Windows PCs and slim servers. With an AI key
         # (Gemini or OpenAI), photos and scanned PDFs are read by a vision model instead.
-        fallback = _vision_fallback()
+        fallback = _vision_fallback() if cloud_ai_allowed() else None
         if fallback is None:
             raise ExtractionError("ocr_unavailable") from exc
         return _vision_ocr(image, fallback)
@@ -82,6 +85,7 @@ VISION_OCR_MAX_SIDE = 2000  # px; enough for small print, keeps each request wel
 
 
 def _vision_ocr(image, provider: str) -> str:
+    assert_cloud_ai_allowed()
     s = get_settings()
     key = s.gemini_api_key if provider == "gemini" else s.openai_api_key
     if not key:
