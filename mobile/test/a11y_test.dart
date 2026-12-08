@@ -18,6 +18,7 @@ import 'package:insureiq/features/coverage/coverage_report_screen.dart';
 import 'package:insureiq/features/explore/explore_screen.dart';
 import 'package:insureiq/features/rewards/rewards_screen.dart';
 import 'package:insureiq/features/emergency/emergency_screen.dart';
+import 'package:insureiq/features/gmc/gmc_repository.dart';
 import 'package:insureiq/features/home/home_screen.dart';
 import 'package:insureiq/features/policy/data/models.dart';
 import 'package:insureiq/features/policy/data/policy_repository.dart';
@@ -154,6 +155,7 @@ void main() {
                 portfolioProvider.overrideWith((ref) async => _portfolio()),
                 insightsProvider.overrideWith((ref) async => _insights()),
                 unreadCountProvider.overrideWith((ref) async => 3),
+                coverStatusProvider.overrideWith((ref) async => CoverStatus(linked: false)),
                 coverageRepositoryProvider.overrideWithValue(FakeCoverageRepo()),
               ],
               child: MaterialApp(

@@ -10,6 +10,7 @@ import '../../../core/widgets/demo_badge.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../../core/widgets/async_states.dart';
 import '../../../core/widgets/policy_card.dart';
+import '../../ai/ai_consent.dart';
 import '../../group/group_widgets.dart';
 import '../data/models.dart';
 import '../data/policy_repository.dart';
@@ -27,7 +28,8 @@ class PolicyDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.policy),
-        actions: [if (policy.value != null) _Menu(policy: policy.value!)],
+        // Company (group) cover comes from the employer's records and can't be edited or deleted here.
+        actions: [if (policy.value != null && !policy.value!.isGroup) _Menu(policy: policy.value!)],
       ),
       body: AsyncValueView(
         value: policy,
@@ -50,6 +52,20 @@ class PolicyDetailScreen extends ConsumerWidget {
                   ),
                 ),
               ],
+              if (p.isGroup) ...[
+                const SizedBox(height: AppSpacing.md),
+                Card(
+                  color: AppColors.lavenderTint,
+                  child: ListTile(
+                    leading: Icon(Icons.insights_rounded, color: AppColors.life),
+                    title: Text(context.l10n.gmcAnalysisTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text(context.l10n.gmcReadOnly),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/gmc/cover/${p.id}'),
+                  ),
+                ),
+              ] else if (p.documentId != null && p.aiAnalysedAt == null)
+                _AnalyseWithAiCard(policy: p),
               const SizedBox(height: AppSpacing.md),
               _Actions(policy: p),
               if (p.policyType != 'other') ...[
@@ -112,7 +128,7 @@ class PolicyDetailScreen extends ConsumerWidget {
                 ),
               ],
               SectionHeader(context.l10n.understandPolicy),
-              _SummaryCard(policyId: p.id),
+              AiConsentGate(child: _SummaryCard(policyId: p.id)),
               SectionHeader(context.l10n.keyDetails),
               _KeyDetails(policy: p),
               if (p.details.isNotEmpty) ...[
@@ -263,6 +279,55 @@ class _Actions extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Shown on a document-based policy that was read with local rules only (AI was off at upload).
+class _AnalyseWithAiCard extends ConsumerStatefulWidget {
+  const _AnalyseWithAiCard({required this.policy});
+  final Policy policy;
+
+  @override
+  ConsumerState<_AnalyseWithAiCard> createState() => _AnalyseWithAiCardState();
+}
+
+class _AnalyseWithAiCardState extends ConsumerState<_AnalyseWithAiCard> {
+  bool _busy = false;
+
+  Future<void> _go() async {
+    if (!await ensureAiConsent(context, ref) || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final status = await ref.read(policyRepositoryProvider).analyse(widget.policy.id);
+      if (!mounted) return;
+      if (status == 'processing') {
+        context.push('/add/processing/${widget.policy.documentId}');
+      } else {
+        invalidatePolicies(ref, widget.policy.id);
+      }
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.md),
+    child: Card(
+      key: const Key('analyse-with-ai'),
+      color: AppColors.surfaceTint,
+      child: ListTile(
+        leading: Icon(Icons.auto_awesome_rounded, color: AppColors.secondary),
+        title: Text(context.l10n.analyseWithAi, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text(context.l10n.analyseWithAiHelp),
+        trailing: _busy
+            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+            : const Icon(Icons.chevron_right_rounded),
+        onTap: _busy ? null : _go,
+      ),
+    ),
+  );
 }
 
 class _SummaryCard extends ConsumerWidget {

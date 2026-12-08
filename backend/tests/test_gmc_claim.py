@@ -241,3 +241,35 @@ def test_feature_flags_are_off_until_the_integrations_exist(client, claimant):
     flags = client.get("/api/v1/features", headers=claimant["headers"]).json()
     assert flags["gmc_claim"] is True
     assert not (flags["gmail_import"] or flags["digilocker"] or flags["email_forward_import"])
+
+
+def test_two_accounts_racing_for_one_employee_only_one_wins(client, world, claimant, login):
+    """Both claims arrive together with the right details: the row lock lets exactly one account take it."""
+    import threading
+    import uuid
+
+    from app.core.errors import AppError
+    from app.services.gmc_claim import claim_cover
+
+    _member(world.org_a, "R1", "Ravi Fake")
+    rival = login("9844444444", ai=False)
+    user_ids = [uuid.UUID(claimant["user"]["id"]), uuid.UUID(rival["user"]["id"])]
+    gate = threading.Barrier(2)
+    results: list[str] = []
+
+    def attempt(uid):
+        with SessionLocal() as db:
+            user = db.get(User, uid)
+            gate.wait()
+            try:
+                claim_cover(db, user, world.org_a.id, "R1", DOB, ip=None)
+                results.append("won")
+            except AppError as e:
+                results.append(e.code)
+
+    threads = [threading.Thread(target=attempt, args=(u,)) for u in user_ids]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=30)
+    assert sorted(results) == ["gmc_claim_no_match", "won"]

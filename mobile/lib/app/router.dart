@@ -14,7 +14,11 @@ import '../features/auth/presentation/otp_screen.dart';
 import '../features/auth/presentation/profile_setup_screen.dart';
 import '../features/coverage/coverage_report_screen.dart';
 import '../features/emergency/emergency_screen.dart';
+import '../features/explore/coming_soon_screen.dart';
 import '../features/explore/explore_screen.dart';
+import '../features/gmc/cover_analysis_screen.dart';
+import '../features/gmc/ecards_screen.dart';
+import '../features/gmc/fetch_cover_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/group/consolidated_screen.dart';
 import '../features/insights/insights_screen.dart';
@@ -92,6 +96,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/family', builder: (_, _) => const FamilyScreen()),
       GoRoute(path: '/consolidated', builder: (_, _) => const ConsolidatedScreen()),
       GoRoute(path: '/insights', builder: (_, _) => const InsightsScreen()),
+      GoRoute(path: '/gmc/fetch', builder: (_, _) => const FetchCoverScreen()),
+      GoRoute(path: '/gmc/ecards', builder: (_, _) => const ECardsScreen()),
+      GoRoute(
+        path: '/gmc/cover/:id',
+        builder: (_, s) => CoverAnalysisScreen(policyId: s.pathParameters['id']!),
+      ),
+      // Push notifications for a newly linked cover deep-link here.
+      GoRoute(path: '/group/cover', redirect: (_, _) => '/gmc/ecards'),
+      GoRoute(path: '/coming-soon', builder: (_, _) => const ComingSoonScreen()),
       GoRoute(path: '/compare', builder: (_, _) => const CompareSelectScreen()),
       GoRoute(
         path: '/compare/view',

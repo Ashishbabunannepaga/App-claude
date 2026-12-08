@@ -919,5 +919,111 @@
   },
   "severityHigh": "High priority",
   "severityMedium": "Medium priority",
-  "severityInfo": "For your information"
+  "severityInfo": "For your information",
+  "otpSentOnWhatsApp": "Sent on WhatsApp to {identifier}",
+  "@otpSentOnWhatsApp": {
+    "placeholders": {
+      "identifier": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConsentTitle": "Turn on AI for your policies?",
+  "aiConsentWhat": "To summarise a policy, answer your questions and spot gaps, we send the policy text to our AI provider. Your name, phone and ID numbers are masked first.",
+  "aiConsentNotSold": "Your data is never sold or used to train AI models.",
+  "aiConsentOff": "You can turn this off any time in Privacy.",
+  "aiTurnOn": "Turn on AI",
+  "aiOffTitle": "AI is off",
+  "aiOffBody": "Turn on AI to get a plain-language summary of this policy.",
+  "aiFeatures": "AI features",
+  "aiFeaturesOnHelp": "On: policy text is sent to our AI provider, with personal details masked.",
+  "aiFeaturesOffHelp": "Off: policies stay on our servers and are read without AI.",
+  "askAiOffBody": "Turn on AI to ask questions about your policies.",
+  "analyseWithAi": "Analyse with AI",
+  "analyseWithAiHelp": "Get a summary, gaps and answers for this policy.",
+  "gmcFetchTitle": "Fetch your company cover",
+  "gmcFetchIntro": "If your employer's group health policy is with CapitUp, we can find it with three details.",
+  "gmcLockedTitle": "Too many tries",
+  "gmcLockedBody": "For your safety, try again tomorrow or ask your HR team to check your details.",
+  "gmcCompany": "Company name",
+  "gmcCompanyHint": "Type at least 3 letters",
+  "gmcNoCompany": "No company found. Check the spelling, or your employer may not be with us yet.",
+  "gmcEmployeeId": "Employee ID",
+  "gmcEmployeeIdHint": "As on your ID card or payslip",
+  "gmcDob": "Date of birth",
+  "gmcDobPick": "Pick your date of birth",
+  "gmcAttemptsLeft": "{count, plural, =1{1 try left today} other{{count} tries left today}}",
+  "@gmcAttemptsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gmcFetchButton": "Find my cover",
+  "gmcPrivacyNote": "We only use these details to match you with your employer's records. We don't store what you type.",
+  "gmcFound": "Your cover from {name} is here",
+  "@gmcFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gmcAnalysisTitle": "Your company cover",
+  "gmcFullDetails": "Full details",
+  "gmcSubLimits": "Limits inside your cover",
+  "gmcHowItLooks": "How it looks",
+  "gmcScore": "Score {score}/100",
+  "@gmcScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "gmcGaps": "Gaps to know about",
+  "gmcGoodToKnow": "Good to know",
+  "gmcAiOffBody": "Turn on AI to ask anything about your company cover.",
+  "gmcAskAiTitle": "Ask about your cover",
+  "gmcAskAiBody": "For example: is my mother covered, or what is the room rent limit?",
+  "gmcCompanyCover": "Company cover",
+  "gmcExpired": "Expired",
+  "gmcYourCover": "Your company cover",
+  "gmcAnalysisShort": "Analysis",
+  "gmcFetchCardTitle": "Covered by your employer?",
+  "gmcFetchCardBody": "Fetch your group health policy and e-card in under a minute.",
+  "gmcReadOnly": "Managed by your employer, so it can't be edited here",
+  "ecardsTitle": "Health e-cards",
+  "ecardsShort": "E-cards",
+  "ecardsEmptyTitle": "No e-cards yet",
+  "ecardsEmptyBody": "Fetch your company cover to see e-cards for you and your family.",
+  "ecardsHowToUse": "Show this card at the hospital's insurance desk for cashless treatment.",
+  "ecardFor": "{name}",
+  "@ecardFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ecardActive": "Active",
+  "ecardNotActive": "Not active",
+  "ecardUhid": "Member ID (UHID)",
+  "ecardPolicyNo": "Policy number",
+  "ecardSumInsured": "Sum insured",
+  "ecardValid": "Valid till",
+  "ecardTpa": "TPA",
+  "copied": "Copied",
+  "soonIntro": "What's live now, and what we're building next.",
+  "soonLive": "Live",
+  "soonEmailForward": "Email a policy to your vault",
+  "soonEmailForwardBody": "Forward a policy email to your personal vault address and it is added for you.",
+  "soonGmailBody": "Find policy PDFs in your Gmail with your permission. Needs Google's security review first.",
+  "soonDigiLockerBody": "Pull insurance documents from DigiLocker. Needs government partner approval first.",
+  "soonClaimsBody": "Follow each claim from filing to settlement in one place.",
+  "soonHospitals": "Network hospitals near you",
+  "soonHospitalsBody": "See cashless hospitals for your policy on a map.",
+  "soonFamilyCards": "Family e-cards",
+  "soonFamilyCardsBody": "Share e-cards with covered family members on their phones."
 }

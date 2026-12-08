@@ -3151,6 +3151,432 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For your information'**
   String get severityInfo;
+
+  /// No description provided for @otpSentOnWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent on WhatsApp to {identifier}'**
+  String otpSentOnWhatsApp(String identifier);
+
+  /// No description provided for @aiConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on AI for your policies?'**
+  String get aiConsentTitle;
+
+  /// No description provided for @aiConsentWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'To summarise a policy, answer your questions and spot gaps, we send the policy text to our AI provider. Your name, phone and ID numbers are masked first.'**
+  String get aiConsentWhat;
+
+  /// No description provided for @aiConsentNotSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data is never sold or used to train AI models.'**
+  String get aiConsentNotSold;
+
+  /// No description provided for @aiConsentOff.
+  ///
+  /// In en, this message translates to:
+  /// **'You can turn this off any time in Privacy.'**
+  String get aiConsentOff;
+
+  /// No description provided for @aiTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on AI'**
+  String get aiTurnOn;
+
+  /// No description provided for @aiOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI is off'**
+  String get aiOffTitle;
+
+  /// No description provided for @aiOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on AI to get a plain-language summary of this policy.'**
+  String get aiOffBody;
+
+  /// No description provided for @aiFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'AI features'**
+  String get aiFeatures;
+
+  /// No description provided for @aiFeaturesOnHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'On: policy text is sent to our AI provider, with personal details masked.'**
+  String get aiFeaturesOnHelp;
+
+  /// No description provided for @aiFeaturesOffHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: policies stay on our servers and are read without AI.'**
+  String get aiFeaturesOffHelp;
+
+  /// No description provided for @askAiOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on AI to ask questions about your policies.'**
+  String get askAiOffBody;
+
+  /// No description provided for @analyseWithAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyse with AI'**
+  String get analyseWithAi;
+
+  /// No description provided for @analyseWithAiHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a summary, gaps and answers for this policy.'**
+  String get analyseWithAiHelp;
+
+  /// No description provided for @gmcFetchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch your company cover'**
+  String get gmcFetchTitle;
+
+  /// No description provided for @gmcFetchIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'If your employer\'s group health policy is with CapitUp, we can find it with three details.'**
+  String get gmcFetchIntro;
+
+  /// No description provided for @gmcLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries'**
+  String get gmcLockedTitle;
+
+  /// No description provided for @gmcLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For your safety, try again tomorrow or ask your HR team to check your details.'**
+  String get gmcLockedBody;
+
+  /// No description provided for @gmcCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Company name'**
+  String get gmcCompany;
+
+  /// No description provided for @gmcCompanyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type at least 3 letters'**
+  String get gmcCompanyHint;
+
+  /// No description provided for @gmcNoCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'No company found. Check the spelling, or your employer may not be with us yet.'**
+  String get gmcNoCompany;
+
+  /// No description provided for @gmcEmployeeId.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee ID'**
+  String get gmcEmployeeId;
+
+  /// No description provided for @gmcEmployeeIdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'As on your ID card or payslip'**
+  String get gmcEmployeeIdHint;
+
+  /// No description provided for @gmcDob.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get gmcDob;
+
+  /// No description provided for @gmcDobPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your date of birth'**
+  String get gmcDobPick;
+
+  /// No description provided for @gmcAttemptsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 try left today} other{{count} tries left today}}'**
+  String gmcAttemptsLeft(int count);
+
+  /// No description provided for @gmcFetchButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Find my cover'**
+  String get gmcFetchButton;
+
+  /// No description provided for @gmcPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We only use these details to match you with your employer\'s records. We don\'t store what you type.'**
+  String get gmcPrivacyNote;
+
+  /// No description provided for @gmcFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Your cover from {name} is here'**
+  String gmcFound(String name);
+
+  /// No description provided for @gmcAnalysisTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your company cover'**
+  String get gmcAnalysisTitle;
+
+  /// No description provided for @gmcFullDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Full details'**
+  String get gmcFullDetails;
+
+  /// No description provided for @gmcSubLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Limits inside your cover'**
+  String get gmcSubLimits;
+
+  /// No description provided for @gmcHowItLooks.
+  ///
+  /// In en, this message translates to:
+  /// **'How it looks'**
+  String get gmcHowItLooks;
+
+  /// No description provided for @gmcScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Score {score}/100'**
+  String gmcScore(int score);
+
+  /// No description provided for @gmcGaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Gaps to know about'**
+  String get gmcGaps;
+
+  /// No description provided for @gmcGoodToKnow.
+  ///
+  /// In en, this message translates to:
+  /// **'Good to know'**
+  String get gmcGoodToKnow;
+
+  /// No description provided for @gmcAiOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on AI to ask anything about your company cover.'**
+  String get gmcAiOffBody;
+
+  /// No description provided for @gmcAskAiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about your cover'**
+  String get gmcAskAiTitle;
+
+  /// No description provided for @gmcAskAiBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: is my mother covered, or what is the room rent limit?'**
+  String get gmcAskAiBody;
+
+  /// No description provided for @gmcCompanyCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Company cover'**
+  String get gmcCompanyCover;
+
+  /// No description provided for @gmcExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get gmcExpired;
+
+  /// No description provided for @gmcYourCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Your company cover'**
+  String get gmcYourCover;
+
+  /// No description provided for @gmcAnalysisShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis'**
+  String get gmcAnalysisShort;
+
+  /// No description provided for @gmcFetchCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered by your employer?'**
+  String get gmcFetchCardTitle;
+
+  /// No description provided for @gmcFetchCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch your group health policy and e-card in under a minute.'**
+  String get gmcFetchCardBody;
+
+  /// No description provided for @gmcReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed by your employer, so it can\'t be edited here'**
+  String get gmcReadOnly;
+
+  /// No description provided for @ecardsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Health e-cards'**
+  String get ecardsTitle;
+
+  /// No description provided for @ecardsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'E-cards'**
+  String get ecardsShort;
+
+  /// No description provided for @ecardsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No e-cards yet'**
+  String get ecardsEmptyTitle;
+
+  /// No description provided for @ecardsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch your company cover to see e-cards for you and your family.'**
+  String get ecardsEmptyBody;
+
+  /// No description provided for @ecardsHowToUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Show this card at the hospital\'s insurance desk for cashless treatment.'**
+  String get ecardsHowToUse;
+
+  /// No description provided for @ecardFor.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}'**
+  String ecardFor(String name);
+
+  /// No description provided for @ecardActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get ecardActive;
+
+  /// No description provided for @ecardNotActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Not active'**
+  String get ecardNotActive;
+
+  /// No description provided for @ecardUhid.
+  ///
+  /// In en, this message translates to:
+  /// **'Member ID (UHID)'**
+  String get ecardUhid;
+
+  /// No description provided for @ecardPolicyNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy number'**
+  String get ecardPolicyNo;
+
+  /// No description provided for @ecardSumInsured.
+  ///
+  /// In en, this message translates to:
+  /// **'Sum insured'**
+  String get ecardSumInsured;
+
+  /// No description provided for @ecardValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid till'**
+  String get ecardValid;
+
+  /// No description provided for @ecardTpa.
+  ///
+  /// In en, this message translates to:
+  /// **'TPA'**
+  String get ecardTpa;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
+
+  /// No description provided for @soonIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s live now, and what we\'re building next.'**
+  String get soonIntro;
+
+  /// No description provided for @soonLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get soonLive;
+
+  /// No description provided for @soonEmailForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Email a policy to your vault'**
+  String get soonEmailForward;
+
+  /// No description provided for @soonEmailForwardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward a policy email to your personal vault address and it is added for you.'**
+  String get soonEmailForwardBody;
+
+  /// No description provided for @soonGmailBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Find policy PDFs in your Gmail with your permission. Needs Google\'s security review first.'**
+  String get soonGmailBody;
+
+  /// No description provided for @soonDigiLockerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull insurance documents from DigiLocker. Needs government partner approval first.'**
+  String get soonDigiLockerBody;
+
+  /// No description provided for @soonClaimsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow each claim from filing to settlement in one place.'**
+  String get soonClaimsBody;
+
+  /// No description provided for @soonHospitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Network hospitals near you'**
+  String get soonHospitals;
+
+  /// No description provided for @soonHospitalsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'See cashless hospitals for your policy on a map.'**
+  String get soonHospitalsBody;
+
+  /// No description provided for @soonFamilyCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Family e-cards'**
+  String get soonFamilyCards;
+
+  /// No description provided for @soonFamilyCardsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Share e-cards with covered family members on their phones.'**
+  String get soonFamilyCardsBody;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,6 +11,8 @@ import '../policy/data/models.dart';
 import '../policy/data/policy_repository.dart';
 import '../policy/presentation/clauses_screen.dart';
 import '../../core/locale.dart';
+import '../ai/ai_consent.dart';
+import '../auth/data/auth_controller.dart';
 
 Map<String, List<String>> _suggestions(AppLocalizations t) => {
   'health': [t.sugMaternity, t.sugRoomRent, t.sugPed, t.sugExcluded],
@@ -60,6 +64,7 @@ class _AskScreenState extends ConsumerState<AskScreen> {
       final answer = await ref.read(policyRepositoryProvider).ask(widget.policyId, question);
       setState(() => _session.add(answer));
     } on ApiException catch (e) {
+      if (e.code == 'ai_consent_required') unawaited(ref.read(authControllerProvider.notifier).refreshUser());
       setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _pending = null);
@@ -90,82 +95,91 @@ class _AskScreenState extends ConsumerState<AskScreen> {
           ],
         ),
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: AsyncValueView(
-              value: history,
-              onRetry: () => ref.invalidate(_historyProvider(widget.policyId)),
-              data: (past) {
-                final all = [...past, ..._session];
-                if (!_scrolledToHistory && past.isNotEmpty) {
-                  _scrolledToHistory = true;
-                  _scrollToEnd(animate: false);
-                }
-                if (all.isEmpty && _pending == null) {
-                  return _Suggestions(
-                    questions:
-                        _suggestions(context.l10n)[policy.value?.policyType ?? 'other'] ??
-                        _suggestions(context.l10n)['other']!,
-                    onTap: _ask,
-                  );
-                }
-                return ListView(
-                  controller: _scroll,
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  children: [
-                    for (final a in all) ...[_QuestionBubble(a.question), _AnswerBubble(a)],
-                    if (_pending != null) ...[
-                      _QuestionBubble(_pending!),
-                      Padding(
+      body: !ref.watch(authControllerProvider.select((s) => s.user?.aiConsent ?? false))
+          ? ListView(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              children: [AiConsentGate(message: context.l10n.askAiOffBody, child: const SizedBox.shrink())],
+            )
+          : Column(
+              children: [
+                Expanded(
+                  child: AsyncValueView(
+                    value: history,
+                    onRetry: () => ref.invalidate(_historyProvider(widget.policyId)),
+                    data: (past) {
+                      final all = [...past, ..._session];
+                      if (!_scrolledToHistory && past.isNotEmpty) {
+                        _scrolledToHistory = true;
+                        _scrollToEnd(animate: false);
+                      }
+                      if (all.isEmpty && _pending == null) {
+                        return _Suggestions(
+                          questions:
+                              _suggestions(context.l10n)[policy.value?.policyType ?? 'other'] ??
+                              _suggestions(context.l10n)['other']!,
+                          onTap: _ask,
+                        );
+                      }
+                      return ListView(
+                        controller: _scroll,
                         padding: const EdgeInsets.all(AppSpacing.md),
-                        child: Row(
-                          children: [
-                            const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                            const SizedBox(width: AppSpacing.sm),
-                            Text(context.l10n.checkingDocument, style: TextStyle(color: AppColors.textSecondary)),
+                        children: [
+                          for (final a in all) ...[_QuestionBubble(a.question), _AnswerBubble(a)],
+                          if (_pending != null) ...[
+                            _QuestionBubble(_pending!),
+                            Padding(
+                              padding: const EdgeInsets.all(AppSpacing.md),
+                              child: Row(
+                                children: [
+                                  const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Text(context.l10n.checkingDocument, style: TextStyle(color: AppColors.textSecondary)),
+                                ],
+                              ),
+                            ),
                           ],
+                          if (_error != null)
+                            Padding(
+                              padding: const EdgeInsets.all(AppSpacing.sm),
+                              child: Text(_error!, style: TextStyle(color: AppColors.error)),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _input,
+                            maxLength: 500,
+                            minLines: 1,
+                            maxLines: 4,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: _ask,
+                            decoration: InputDecoration(hintText: context.l10n.askAQuestion, counterText: ''),
+                          ),
                         ),
-                      ),
-                    ],
-                    if (_error != null)
-                      Padding(
-                        padding: const EdgeInsets.all(AppSpacing.sm),
-                        child: Text(_error!, style: TextStyle(color: AppColors.error)),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _input,
-                      maxLength: 500,
-                      minLines: 1,
-                      maxLines: 4,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: _ask,
-                      decoration: InputDecoration(hintText: context.l10n.askAQuestion, counterText: ''),
+                        const SizedBox(width: AppSpacing.sm),
+                        IconButton.filled(
+                          onPressed: _pending == null ? () => _ask(_input.text) : null,
+                          icon: const Icon(Icons.send_rounded),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  IconButton.filled(
-                    onPressed: _pending == null ? () => _ask(_input.text) : null,
-                    icon: const Icon(Icons.send_rounded),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }

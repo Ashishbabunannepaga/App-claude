@@ -18,6 +18,8 @@ import '../group/group_widgets.dart';
 import '../insights/insights_screen.dart';
 import '../policy/data/models.dart';
 import '../policy/data/policy_repository.dart';
+import '../gmc/fetch_cover_card.dart';
+import '../gmc/gmc_repository.dart';
 import 'home_hero.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -39,6 +41,7 @@ class HomeScreen extends ConsumerWidget {
               invalidatePolicies(ref);
               ref.invalidate(unreadCountProvider);
               ref.invalidate(rewardsProvider);
+              ref.invalidate(coverStatusProvider);
             },
             child: AsyncValueView(
               value: summary,
@@ -55,6 +58,7 @@ class HomeScreen extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.md),
                     _ReviewBanner(count: s.pendingVerification),
                   ],
+                  const FetchCoverCard(),
                   SectionHeader(context.l10n.whatToDo),
                   const _Services(),
                   if (s.upcomingRenewals.isNotEmpty) ...[

@@ -44,7 +44,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (!mounted) return;
       context.push(
         '/otp',
-        extra: OtpArgs(challenge.identifier, _consent, challenge.resendAfter, contactConsent: _contactConsent),
+        extra: OtpArgs(
+          challenge.identifier,
+          _consent,
+          challenge.resendAfter,
+          contactConsent: _contactConsent,
+          channel: challenge.channel,
+        ),
       );
     } on ApiException catch (e) {
       setState(() => _error = e.message);
@@ -149,8 +155,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 }
 
 class OtpArgs {
-  OtpArgs(this.identifier, this.consent, this.resendAfter, {this.contactConsent = false});
+  OtpArgs(this.identifier, this.consent, this.resendAfter, {this.contactConsent = false, this.channel = 'sms'});
   final String identifier;
+
+  /// "whatsapp" when the code went out on WhatsApp, so the screen can say where to look.
+  final String channel;
   final bool consent;
   final bool contactConsent;
   final int resendAfter;

@@ -89,6 +89,12 @@ class PolicyRepository {
     return PolicySummary.fromJson(res.data!);
   });
 
+  /// Re-reads a stored policy with AI (needs AI consent). Returns "processing" when the document is re-read.
+  Future<String> analyse(String id) => _call(() async {
+    final res = await _dio.post<Map<String, dynamic>>('/policies/$id/analyse');
+    return res.data!['status'] as String;
+  });
+
   Future<Answer> ask(String id, String question) => _call(() async {
     final res = await _dio.post<Map<String, dynamic>>('/policies/$id/ask', data: {'question': question});
     return Answer.fromJson(res.data!);

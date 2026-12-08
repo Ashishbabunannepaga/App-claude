@@ -23,6 +23,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   bool _loading = false;
   String? _error;
   late int _secondsLeft = widget.args.resendAfter;
+  late String _channel = widget.args.channel;
   Timer? _timer;
 
   @override
@@ -71,7 +72,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   Future<void> _resend() async {
     try {
       final c = await ref.read(authControllerProvider.notifier).requestOtp(widget.args.identifier);
-      setState(() => _secondsLeft = c.resendAfter);
+      setState(() {
+        _secondsLeft = c.resendAfter;
+        _channel = c.channel;
+      });
       _startTimer();
     } on ApiException catch (e) {
       setState(() => _error = e.message);
@@ -88,7 +92,13 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           children: [
             Text(context.l10n.otpTitle, style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: AppSpacing.sm),
-            Text(context.l10n.otpSentTo(widget.args.identifier), style: TextStyle(color: AppColors.textSecondary)),
+            Text(
+              _channel == 'whatsapp'
+                  ? context.l10n.otpSentOnWhatsApp(widget.args.identifier)
+                  : context.l10n.otpSentTo(widget.args.identifier),
+              key: const Key('otp-sent-to'),
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
             const SizedBox(height: AppSpacing.lg),
             TextField(
               controller: _code,

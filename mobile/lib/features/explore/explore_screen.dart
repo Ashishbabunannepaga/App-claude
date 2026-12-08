@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../core/widgets/policy_card.dart';
@@ -68,16 +69,20 @@ class _SoonTile extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: (MediaQuery.sizeOf(context).width - AppSpacing.md * 2 - AppSpacing.sm) / 2,
     child: Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: AppColors.textSecondary),
-            const SizedBox(height: AppSpacing.sm),
-            Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-            Text(context.l10n.comingSoon, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-          ],
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push('/coming-soon'),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, color: AppColors.textSecondary),
+              const SizedBox(height: AppSpacing.sm),
+              Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text(context.l10n.comingSoon, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            ],
+          ),
         ),
       ),
     ),

@@ -1735,4 +1735,237 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get severityInfo => 'For your information';
+
+  @override
+  String otpSentOnWhatsApp(String identifier) {
+    return 'Sent on WhatsApp to $identifier';
+  }
+
+  @override
+  String get aiConsentTitle => 'Turn on AI for your policies?';
+
+  @override
+  String get aiConsentWhat =>
+      'To summarise a policy, answer your questions and spot gaps, we send the policy text to our AI provider. Your name, phone and ID numbers are masked first.';
+
+  @override
+  String get aiConsentNotSold => 'Your data is never sold or used to train AI models.';
+
+  @override
+  String get aiConsentOff => 'You can turn this off any time in Privacy.';
+
+  @override
+  String get aiTurnOn => 'Turn on AI';
+
+  @override
+  String get aiOffTitle => 'AI is off';
+
+  @override
+  String get aiOffBody => 'Turn on AI to get a plain-language summary of this policy.';
+
+  @override
+  String get aiFeatures => 'AI features';
+
+  @override
+  String get aiFeaturesOnHelp => 'On: policy text is sent to our AI provider, with personal details masked.';
+
+  @override
+  String get aiFeaturesOffHelp => 'Off: policies stay on our servers and are read without AI.';
+
+  @override
+  String get askAiOffBody => 'Turn on AI to ask questions about your policies.';
+
+  @override
+  String get analyseWithAi => 'Analyse with AI';
+
+  @override
+  String get analyseWithAiHelp => 'Get a summary, gaps and answers for this policy.';
+
+  @override
+  String get gmcFetchTitle => 'Fetch your company cover';
+
+  @override
+  String get gmcFetchIntro =>
+      'If your employer\'s group health policy is with CapitUp, we can find it with three details.';
+
+  @override
+  String get gmcLockedTitle => 'Too many tries';
+
+  @override
+  String get gmcLockedBody => 'For your safety, try again tomorrow or ask your HR team to check your details.';
+
+  @override
+  String get gmcCompany => 'Company name';
+
+  @override
+  String get gmcCompanyHint => 'Type at least 3 letters';
+
+  @override
+  String get gmcNoCompany => 'No company found. Check the spelling, or your employer may not be with us yet.';
+
+  @override
+  String get gmcEmployeeId => 'Employee ID';
+
+  @override
+  String get gmcEmployeeIdHint => 'As on your ID card or payslip';
+
+  @override
+  String get gmcDob => 'Date of birth';
+
+  @override
+  String get gmcDobPick => 'Pick your date of birth';
+
+  @override
+  String gmcAttemptsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tries left today',
+      one: '1 try left today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get gmcFetchButton => 'Find my cover';
+
+  @override
+  String get gmcPrivacyNote =>
+      'We only use these details to match you with your employer\'s records. We don\'t store what you type.';
+
+  @override
+  String gmcFound(String name) {
+    return 'Your cover from $name is here';
+  }
+
+  @override
+  String get gmcAnalysisTitle => 'Your company cover';
+
+  @override
+  String get gmcFullDetails => 'Full details';
+
+  @override
+  String get gmcSubLimits => 'Limits inside your cover';
+
+  @override
+  String get gmcHowItLooks => 'How it looks';
+
+  @override
+  String gmcScore(int score) {
+    return 'Score $score/100';
+  }
+
+  @override
+  String get gmcGaps => 'Gaps to know about';
+
+  @override
+  String get gmcGoodToKnow => 'Good to know';
+
+  @override
+  String get gmcAiOffBody => 'Turn on AI to ask anything about your company cover.';
+
+  @override
+  String get gmcAskAiTitle => 'Ask about your cover';
+
+  @override
+  String get gmcAskAiBody => 'For example: is my mother covered, or what is the room rent limit?';
+
+  @override
+  String get gmcCompanyCover => 'Company cover';
+
+  @override
+  String get gmcExpired => 'Expired';
+
+  @override
+  String get gmcYourCover => 'Your company cover';
+
+  @override
+  String get gmcAnalysisShort => 'Analysis';
+
+  @override
+  String get gmcFetchCardTitle => 'Covered by your employer?';
+
+  @override
+  String get gmcFetchCardBody => 'Fetch your group health policy and e-card in under a minute.';
+
+  @override
+  String get gmcReadOnly => 'Managed by your employer, so it can\'t be edited here';
+
+  @override
+  String get ecardsTitle => 'Health e-cards';
+
+  @override
+  String get ecardsShort => 'E-cards';
+
+  @override
+  String get ecardsEmptyTitle => 'No e-cards yet';
+
+  @override
+  String get ecardsEmptyBody => 'Fetch your company cover to see e-cards for you and your family.';
+
+  @override
+  String get ecardsHowToUse => 'Show this card at the hospital\'s insurance desk for cashless treatment.';
+
+  @override
+  String ecardFor(String name) {
+    return '$name';
+  }
+
+  @override
+  String get ecardActive => 'Active';
+
+  @override
+  String get ecardNotActive => 'Not active';
+
+  @override
+  String get ecardUhid => 'Member ID (UHID)';
+
+  @override
+  String get ecardPolicyNo => 'Policy number';
+
+  @override
+  String get ecardSumInsured => 'Sum insured';
+
+  @override
+  String get ecardValid => 'Valid till';
+
+  @override
+  String get ecardTpa => 'TPA';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get soonIntro => 'What\'s live now, and what we\'re building next.';
+
+  @override
+  String get soonLive => 'Live';
+
+  @override
+  String get soonEmailForward => 'Email a policy to your vault';
+
+  @override
+  String get soonEmailForwardBody => 'Forward a policy email to your personal vault address and it is added for you.';
+
+  @override
+  String get soonGmailBody =>
+      'Find policy PDFs in your Gmail with your permission. Needs Google\'s security review first.';
+
+  @override
+  String get soonDigiLockerBody => 'Pull insurance documents from DigiLocker. Needs government partner approval first.';
+
+  @override
+  String get soonClaimsBody => 'Follow each claim from filing to settlement in one place.';
+
+  @override
+  String get soonHospitals => 'Network hospitals near you';
+
+  @override
+  String get soonHospitalsBody => 'See cashless hospitals for your policy on a map.';
+
+  @override
+  String get soonFamilyCards => 'Family e-cards';
+
+  @override
+  String get soonFamilyCardsBody => 'Share e-cards with covered family members on their phones.';
 }

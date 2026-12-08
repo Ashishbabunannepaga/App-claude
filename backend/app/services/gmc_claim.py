@@ -127,10 +127,14 @@ def claim_cover(
         )
     emp = normalise_employee_id(employee_id)
     member = db.scalar(
-        select(Member).where(
+        select(Member)
+        .where(
             Member.organisation_id == org.id,
             func.upper(func.regexp_replace(Member.employee_id, r"\s+", "", "g")) == emp,
         )
+        # Row lock: two accounts claiming one roster entry at the same moment are served one after the other,
+        # so the second sees the first's link and gets the generic answer instead of silently taking it over.
+        .with_for_update()
     )
     if member is None:
         raise _fail(db, user, "unknown_employee", ip, org)

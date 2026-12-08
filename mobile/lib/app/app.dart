@@ -6,10 +6,12 @@ import '../core/appearance.dart';
 import '../core/brand.dart';
 import '../core/locale.dart';
 import '../core/push/push_service.dart';
+import '../core/resume_refresh.dart';
 import '../core/security/app_lock.dart';
 import '../core/strings.dart';
 import '../features/account/data/account_repository.dart';
 import '../features/auth/data/auth_controller.dart';
+import '../features/gmc/gmc_repository.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
@@ -24,6 +26,7 @@ class InsureApp extends ConsumerWidget {
         PushService.onForegroundMessage = () {
           ref.invalidate(unreadCountProvider);
           ref.invalidate(notificationsProvider);
+          ref.invalidate(coverStatusProvider); // e.g. "your company cover is here"
         };
         PushService.registerForUser(ref.read(accountRepositoryProvider), router);
       }
@@ -45,7 +48,9 @@ class InsureApp extends ConsumerWidget {
       ],
       routerConfig: router,
       builder: (context, child) => AppThemeScope(
-        child: AppStringsScope(child: AppLockGate(child: child ?? const SizedBox.shrink())),
+        child: AppStringsScope(
+          child: AppLockGate(child: ResumeRefresh(child: child ?? const SizedBox.shrink())),
+        ),
       ),
     );
   }

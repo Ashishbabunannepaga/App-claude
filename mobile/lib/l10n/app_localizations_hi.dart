@@ -1722,4 +1722,237 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get severityInfo => 'जानकारी के लिए';
+
+  @override
+  String otpSentOnWhatsApp(String identifier) {
+    return '$identifier पर WhatsApp पर भेजा गया';
+  }
+
+  @override
+  String get aiConsentTitle => 'अपनी पॉलिसियों के लिए AI चालू करें?';
+
+  @override
+  String get aiConsentWhat =>
+      'पॉलिसी का सार बनाने, आपके सवालों के जवाब देने और कमियाँ खोजने के लिए हम पॉलिसी का टेक्स्ट अपने AI प्रदाता को भेजते हैं। आपका नाम, फ़ोन और ID नंबर पहले छिपा दिए जाते हैं।';
+
+  @override
+  String get aiConsentNotSold => 'आपका डेटा कभी बेचा नहीं जाता और न ही AI मॉडल को ट्रेन करने में इस्तेमाल होता है।';
+
+  @override
+  String get aiConsentOff => 'आप इसे कभी भी प्राइवेसी में बंद कर सकते हैं।';
+
+  @override
+  String get aiTurnOn => 'AI चालू करें';
+
+  @override
+  String get aiOffTitle => 'AI बंद है';
+
+  @override
+  String get aiOffBody => 'इस पॉलिसी का आसान भाषा में सार पाने के लिए AI चालू करें।';
+
+  @override
+  String get aiFeatures => 'AI सुविधाएँ';
+
+  @override
+  String get aiFeaturesOnHelp => 'चालू: पॉलिसी का टेक्स्ट निजी जानकारी छिपाकर हमारे AI प्रदाता को भेजा जाता है।';
+
+  @override
+  String get aiFeaturesOffHelp => 'बंद: पॉलिसियाँ हमारे सर्वर पर रहती हैं और बिना AI के पढ़ी जाती हैं।';
+
+  @override
+  String get askAiOffBody => 'अपनी पॉलिसियों के बारे में सवाल पूछने के लिए AI चालू करें।';
+
+  @override
+  String get analyseWithAi => 'AI से विश्लेषण करें';
+
+  @override
+  String get analyseWithAiHelp => 'इस पॉलिसी का सार, कमियाँ और जवाब पाएँ।';
+
+  @override
+  String get gmcFetchTitle => 'अपनी कंपनी का कवर लाएँ';
+
+  @override
+  String get gmcFetchIntro =>
+      'अगर आपके नियोक्ता की ग्रुप हेल्थ पॉलिसी CapitUp के पास है, तो हम तीन जानकारियों से उसे ढूँढ सकते हैं।';
+
+  @override
+  String get gmcLockedTitle => 'बहुत ज़्यादा कोशिशें';
+
+  @override
+  String get gmcLockedBody => 'आपकी सुरक्षा के लिए, कल फिर कोशिश करें या अपनी HR टीम से अपनी जानकारी जाँचने को कहें।';
+
+  @override
+  String get gmcCompany => 'कंपनी का नाम';
+
+  @override
+  String get gmcCompanyHint => 'कम से कम 3 अक्षर लिखें';
+
+  @override
+  String get gmcNoCompany => 'कोई कंपनी नहीं मिली। स्पेलिंग जाँचें, या हो सकता है आपका नियोक्ता अभी हमारे साथ न हो।';
+
+  @override
+  String get gmcEmployeeId => 'कर्मचारी ID';
+
+  @override
+  String get gmcEmployeeIdHint => 'जैसा आपके ID कार्ड या पे-स्लिप पर है';
+
+  @override
+  String get gmcDob => 'जन्म तिथि';
+
+  @override
+  String get gmcDobPick => 'अपनी जन्म तिथि चुनें';
+
+  @override
+  String gmcAttemptsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'आज $count कोशिशें बाकी',
+      one: 'आज 1 कोशिश बाकी',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get gmcFetchButton => 'मेरा कवर ढूँढें';
+
+  @override
+  String get gmcPrivacyNote =>
+      'हम इन जानकारियों का उपयोग केवल आपको आपके नियोक्ता के रिकॉर्ड से मिलाने के लिए करते हैं। आप जो लिखते हैं, उसे हम सेव नहीं करते।';
+
+  @override
+  String gmcFound(String name) {
+    return '$name से आपका कवर आ गया है';
+  }
+
+  @override
+  String get gmcAnalysisTitle => 'आपका कंपनी कवर';
+
+  @override
+  String get gmcFullDetails => 'पूरी जानकारी';
+
+  @override
+  String get gmcSubLimits => 'आपके कवर के अंदर की सीमाएँ';
+
+  @override
+  String get gmcHowItLooks => 'यह कैसा है';
+
+  @override
+  String gmcScore(int score) {
+    return 'स्कोर $score/100';
+  }
+
+  @override
+  String get gmcGaps => 'जानने लायक कमियाँ';
+
+  @override
+  String get gmcGoodToKnow => 'जानना अच्छा है';
+
+  @override
+  String get gmcAiOffBody => 'अपने कंपनी कवर के बारे में कुछ भी पूछने के लिए AI चालू करें।';
+
+  @override
+  String get gmcAskAiTitle => 'अपने कवर के बारे में पूछें';
+
+  @override
+  String get gmcAskAiBody => 'जैसे: क्या मेरी माँ कवर हैं, या रूम रेंट की सीमा क्या है?';
+
+  @override
+  String get gmcCompanyCover => 'कंपनी कवर';
+
+  @override
+  String get gmcExpired => 'समाप्त';
+
+  @override
+  String get gmcYourCover => 'आपका कंपनी कवर';
+
+  @override
+  String get gmcAnalysisShort => 'विश्लेषण';
+
+  @override
+  String get gmcFetchCardTitle => 'क्या आपका नियोक्ता आपको कवर करता है?';
+
+  @override
+  String get gmcFetchCardBody => 'एक मिनट से कम में अपनी ग्रुप हेल्थ पॉलिसी और ई-कार्ड पाएँ।';
+
+  @override
+  String get gmcReadOnly => 'आपके नियोक्ता द्वारा प्रबंधित, इसलिए यहाँ बदला नहीं जा सकता';
+
+  @override
+  String get ecardsTitle => 'हेल्थ ई-कार्ड';
+
+  @override
+  String get ecardsShort => 'ई-कार्ड';
+
+  @override
+  String get ecardsEmptyTitle => 'अभी कोई ई-कार्ड नहीं';
+
+  @override
+  String get ecardsEmptyBody => 'अपने और अपने परिवार के ई-कार्ड देखने के लिए अपना कंपनी कवर लाएँ।';
+
+  @override
+  String get ecardsHowToUse => 'कैशलेस इलाज के लिए यह कार्ड अस्पताल के बीमा डेस्क पर दिखाएँ।';
+
+  @override
+  String ecardFor(String name) {
+    return '$name';
+  }
+
+  @override
+  String get ecardActive => 'सक्रिय';
+
+  @override
+  String get ecardNotActive => 'सक्रिय नहीं';
+
+  @override
+  String get ecardUhid => 'सदस्य ID (UHID)';
+
+  @override
+  String get ecardPolicyNo => 'पॉलिसी नंबर';
+
+  @override
+  String get ecardSumInsured => 'बीमा राशि';
+
+  @override
+  String get ecardValid => 'तक मान्य';
+
+  @override
+  String get ecardTpa => 'TPA';
+
+  @override
+  String get copied => 'कॉपी हो गया';
+
+  @override
+  String get soonIntro => 'अभी क्या उपलब्ध है, और हम आगे क्या बना रहे हैं।';
+
+  @override
+  String get soonLive => 'उपलब्ध';
+
+  @override
+  String get soonEmailForward => 'पॉलिसी अपने वॉल्ट में ईमेल करें';
+
+  @override
+  String get soonEmailForwardBody => 'पॉलिसी वाला ईमेल अपने निजी वॉल्ट पते पर फ़ॉरवर्ड करें और वह जुड़ जाएगी।';
+
+  @override
+  String get soonGmailBody =>
+      'आपकी अनुमति से आपके Gmail में पॉलिसी PDF ढूँढें। पहले Google की सुरक्षा समीक्षा ज़रूरी है।';
+
+  @override
+  String get soonDigiLockerBody => 'DigiLocker से बीमा दस्तावेज़ लाएँ। पहले सरकारी पार्टनर मंज़ूरी ज़रूरी है।';
+
+  @override
+  String get soonClaimsBody => 'हर क्लेम को दाखिल करने से सेटलमेंट तक एक जगह देखें।';
+
+  @override
+  String get soonHospitals => 'आपके पास के नेटवर्क अस्पताल';
+
+  @override
+  String get soonHospitalsBody => 'अपनी पॉलिसी के कैशलेस अस्पताल नक्शे पर देखें।';
+
+  @override
+  String get soonFamilyCards => 'परिवार के ई-कार्ड';
+
+  @override
+  String get soonFamilyCardsBody => 'कवर किए गए परिवार के सदस्यों के फ़ोन पर ई-कार्ड साझा करें।';
 }

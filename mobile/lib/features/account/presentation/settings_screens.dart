@@ -15,6 +15,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/policy_card.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../policy/data/policy_repository.dart';
+import '../../ai/ai_consent.dart';
 import '../data/account_repository.dart';
 
 void _snack(BuildContext context, String text) =>
@@ -322,6 +323,8 @@ class PrivacyScreen extends ConsumerWidget {
         Card(
           child: Padding(padding: const EdgeInsets.all(AppSpacing.md), child: Text(context.l10n.privacyPromise)),
         ),
+        const SizedBox(height: AppSpacing.md),
+        const Card(child: AiConsentTile()),
         const SizedBox(height: AppSpacing.md),
         Card(
           child: Column(

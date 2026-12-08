@@ -47,6 +47,17 @@ class AuthController extends Notifier<AuthState> {
     state = AuthState(AuthStatus.signedIn, user);
   }
 
+  /// Re-reads the profile (e.g. when the app comes back to the foreground). Errors keep the current state.
+  Future<void> refreshUser() async {
+    if (state.status != AuthStatus.signedIn) return;
+    try {
+      final user = await _repo.currentUser();
+      if (user != null) state = AuthState(AuthStatus.signedIn, user);
+    } on ApiException {
+      // Offline or a blip: keep what we have.
+    }
+  }
+
   Future<void> logout() async {
     await _repo.logout();
     state = const AuthState(AuthStatus.signedOut);

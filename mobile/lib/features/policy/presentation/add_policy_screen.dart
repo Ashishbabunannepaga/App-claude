@@ -145,9 +145,16 @@ class _AddPolicyScreenState extends ConsumerState<AddPolicyScreen> {
               onTap: () => context.pushReplacement('/add/manual'),
             ),
             _SourceTile(
+              icon: Icons.business_center_rounded,
+              title: context.l10n.gmcFetchCardTitle,
+              subtitle: context.l10n.gmcFetchCardBody,
+              onTap: () => context.pushReplacement('/gmc/fetch'),
+            ),
+            _SourceTile(
               icon: Icons.mail_outline_rounded,
               title: context.l10n.importGmail,
               subtitle: context.l10n.comingSoon,
+              onTap: () => context.push('/coming-soon'),
             ),
           ],
           if (_error != null) ...[

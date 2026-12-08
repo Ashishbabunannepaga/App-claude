@@ -19,6 +19,7 @@ class AppUser {
     this.notifyProcessing = true,
     this.preferredLanguage = 'en',
     this.contactConsent = false,
+    this.aiConsent = false,
   });
 
   final String id;
@@ -37,6 +38,9 @@ class AppUser {
   /// Optional, separate from privacy/terms: CapitUp's team may contact the user about their policies.
   final bool contactConsent;
 
+  /// Opt-in: the user lets CapitUp send their policy text and questions to an AI model. Off by default.
+  final bool aiConsent;
+
   factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
     id: j['id'] as String,
     phone: j['phone'] as String?,
@@ -49,15 +53,19 @@ class AppUser {
     notifyProcessing: j['notify_processing'] as bool? ?? true,
     preferredLanguage: j['preferred_language'] as String? ?? 'en',
     contactConsent: j['contact_consent'] as bool? ?? false,
+    aiConsent: j['ai_consent'] as bool? ?? false,
   );
 
   String get firstName => (fullName ?? '').split(' ').first;
 }
 
 class OtpChallenge {
-  OtpChallenge(this.identifier, this.resendAfter);
+  OtpChallenge(this.identifier, this.resendAfter, {this.channel = 'sms'});
   final String identifier;
   final int resendAfter;
+
+  /// Where the code went: "whatsapp", "sms" or "console" (local development).
+  final String channel;
 }
 
 class AuthRepository {
@@ -97,7 +105,11 @@ class AuthRepository {
       return OtpChallenge(phone, 30);
     }
     final res = await _dio.post<Map<String, dynamic>>('/auth/otp/request', data: {'identifier': identifier});
-    return OtpChallenge(res.data!['identifier'] as String, res.data!['resend_after'] as int);
+    return OtpChallenge(
+      res.data!['identifier'] as String,
+      res.data!['resend_after'] as int,
+      channel: res.data!['channel'] as String? ?? 'sms',
+    );
   });
 
   Future<AppUser> verifyOtp(String identifier, String code, {required bool consent, bool contactConsent = false}) =>

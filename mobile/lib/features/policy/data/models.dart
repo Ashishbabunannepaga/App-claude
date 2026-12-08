@@ -35,10 +35,14 @@ class Policy {
     this.organisationName,
     this.members = const [],
     this.nominees = const [],
+    this.aiAnalysedAt,
   });
 
   final String id;
   final String? documentId;
+
+  /// When an AI model last read this policy; null = read with local rules only (AI was off).
+  final DateTime? aiAnalysedAt;
   final String policyType;
   final String? insurer;
   final String? planName;
@@ -97,6 +101,7 @@ class Policy {
     organisationName: _text(j['organisation_name']),
     members: (j['members'] as List? ?? []).map((m) => FamilyMember.fromJson(m as Map<String, dynamic>)).toList(),
     nominees: (j['nominees'] as List? ?? []).map((m) => Nominee.fromJson(m as Map<String, dynamic>)).toList(),
+    aiAnalysedAt: _date(j['ai_analysed_at']),
   );
 }
 
