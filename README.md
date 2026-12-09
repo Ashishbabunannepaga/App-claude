@@ -1,7 +1,7 @@
 # CapitUp — AI-powered personal insurance intelligence
 
 > Brand: CapitUp (`mobile/lib/core/brand.dart`). Drop the logo into `mobile/assets/brand/logo.png`; until then the app
-> draws a text wordmark. The bundle ID is still `com.insureiq.insureiq` (change it before the first store upload).
+> draws a text wordmark. The app ID is `com.capitupindia.app` (Android and iOS); it can never change after the first store upload.
 
 A cross-platform (Android + iOS) app that lets people keep all their insurance policies in one place, understand what they are covered for, ask questions answered **from their own policy document**, and never miss a renewal.
 
@@ -9,8 +9,10 @@ V1 core loop: **Add policy → Read → Understand → Ask → Track → Renew**
 
 | | |
 |---|---|
+| 🤝 **Joining the team? Read the handoff first** (architecture, all APIs, current status) | [`docs/HANDOFF.md`](docs/HANDOFF.md) |
 | 📐 Technical blueprint (Phase 1) | [`docs/01-technical-blueprint.md`](docs/01-technical-blueprint.md) |
 | 🗓️ 12-week roadmap (Phase 2) | [`docs/02-development-roadmap.md`](docs/02-development-roadmap.md) |
+| 🧑‍💻 **New developer? Start here: setup guide** (folders, Windows install, run on a phone, screenshots) | [`docs/SETUP.md`](docs/SETUP.md) |
 | 🎓 **New here? Beginner's guide** (install, run on your phone, daily workflow) | [`docs/03-beginner-guide.md`](docs/03-beginner-guide.md) |
 | 🔭 Vision plan (5 phases → what is built / next / needs partners) | [`docs/04-vision-plan.md`](docs/04-vision-plan.md) |
 | 🐍 Backend (FastAPI + PostgreSQL/pgvector) | [`backend/`](backend) |
@@ -23,7 +25,7 @@ V1 core loop: **Add policy → Read → Understand → Ask → Track → Renew**
 | ![Welcome](docs/screenshots/v2/v2-01-welcome-1.png) | ![Welcome 3](docs/screenshots/v2/v2-03-welcome-3.png) | ![Home](docs/screenshots/v2/v2-20-home.png) | ![Portfolio](docs/screenshots/v2/v2-23-portfolio.png) |
 | ![Report](docs/screenshots/v2/v2-24-report-own.png) | ![Emergency](docs/screenshots/v2/v2-25-emergency.png) | ![Rewards](docs/screenshots/v2/v2-10-rewards.png) | ![Sample report](docs/screenshots/v2/v2-08-sample-report.png) |
 
-The earlier CoverSure-style UI is kept on branch `claude/insurance-mobile-app-yzzj6c` (commit `7560156`).
+The earlier v1 UI is archived on branch `release/v1` (commit `7560156`).
 
 ## Screenshots (v0.3)
 
@@ -82,7 +84,7 @@ the real backend in demo mode (offline mock AI, labelled "Demo mode · offline A
 | Push | Firebase project: backend `PUSH_SENDER=fcm`, `FCM_PROJECT_ID`, `FCM_SERVICE_ACCOUNT_JSON`; app `--dart-define=FIREBASE_*`; iOS: enable Push Notifications capability in Xcode + upload APNs key to Firebase |
 | Storage | S3 / R2 bucket: `STORAGE_BACKEND=s3`, `S3_BUCKET`, (`S3_ENDPOINT_URL` for R2) |
 | Legal URLs | `--dart-define=PRIVACY_URL / TERMS_URL / SUPPORT_EMAIL / GRIEVANCE_OFFICER` |
-| Store identity | Replace the codename, bundle ID `com.insureiq.insureiq`, app icon |
+| Store identity | App icon (the app ID is final: `com.capitupindia.app`) |
 
 The server refuses to start with `ENV=production` while any dev-only setting (mock AI, console OTP, local storage,
 log push, in-memory rate limits) is still active.

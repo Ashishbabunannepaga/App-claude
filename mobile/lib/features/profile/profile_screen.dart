@@ -9,6 +9,7 @@ import '../../core/config/env.dart';
 import '../../core/widgets/policy_card.dart';
 import '../account/presentation/settings_screens.dart';
 import '../auth/data/auth_controller.dart';
+import '../../core/locale.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -25,7 +26,7 @@ class ProfileScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(title: Text(context.l10n.profile)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 128),
         children: [
@@ -34,7 +35,7 @@ class ProfileScreen extends ConsumerWidget {
               contentPadding: const EdgeInsets.all(AppSpacing.md),
               leading: CircleAvatar(
                 radius: 28,
-                backgroundColor: AppColors.primary,
+                backgroundColor: AppColors.primaryFill,
                 child: Text(
                   (user?.fullName?.isNotEmpty ?? false) ? user!.fullName!.characters.first.toUpperCase() : '?',
                   style: const TextStyle(fontSize: 22, color: Colors.white),
@@ -46,37 +47,43 @@ class ProfileScreen extends ConsumerWidget {
               onTap: () => context.push('/settings/profile'),
             ),
           ),
-          const SectionHeader('Account'),
+          SectionHeader(context.l10n.account),
           Card(
             child: Column(
               children: [
                 tile(Icons.family_restroom_rounded, 'Family members', () => context.push('/family')),
                 tile(Icons.notifications_none_rounded, 'Notifications', () => context.push('/settings/notifications')),
                 const AppLockTile(),
+                const AppLanguageTile(),
+                const AppearanceTile(),
                 const LanguageTile(),
                 tile(Icons.shield_outlined, 'Privacy & data', () => context.push('/privacy')),
               ],
             ),
           ),
-          const SectionHeader('Help & legal'),
+          SectionHeader(context.l10n.helpLegal),
           Card(
             child: Column(
               children: [
                 tile(Icons.help_outline_rounded, 'Help & support', () => context.push('/support')),
-                tile(Icons.description_outlined, 'Terms & conditions', () => launchUrl(Uri.parse(Env.termsUrl))),
+                tile(
+                  Icons.description_outlined,
+                  context.l10n.termsConditions,
+                  () => launchUrl(Uri.parse(Env.termsUrl)),
+                ),
               ],
             ),
           ),
           const SizedBox(height: AppSpacing.md),
           Card(
             child: ListTile(
-              leading: const Icon(Icons.logout_rounded, color: AppColors.error),
-              title: const Text('Log out', style: TextStyle(color: AppColors.error)),
+              leading: Icon(Icons.logout_rounded, color: AppColors.error),
+              title: Text(context.l10n.logOut, style: TextStyle(color: AppColors.error)),
               onTap: () => ref.read(authControllerProvider.notifier).logout(),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          const Center(
+          Center(
             child: Text('${Brand.name} · v0.4.0', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
           ),
         ],

@@ -5,6 +5,7 @@ import '../../app/theme/app_colors.dart';
 import '../network/api_exception.dart';
 import '../ui/art.dart';
 import '../ui/skeleton.dart';
+import '../../core/locale.dart';
 
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key, this.message});
@@ -18,7 +19,7 @@ class LoadingView extends StatelessWidget {
         const CircularProgressIndicator(),
         if (message != null) ...[
           const SizedBox(height: AppSpacing.md),
-          Text(message!, style: const TextStyle(color: AppColors.textSecondary)),
+          Text(message!, style: TextStyle(color: AppColors.textSecondary)),
         ],
       ],
     ),
@@ -38,13 +39,13 @@ class ErrorView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.textSecondary),
+          Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.textSecondary),
           const SizedBox(height: AppSpacing.md),
           // Announced by screen readers when the error replaces the loading skeleton.
           Semantics(liveRegion: true, child: Text(errorMessage(error), textAlign: TextAlign.center)),
           if (onRetry != null) ...[
             const SizedBox(height: AppSpacing.md),
-            OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
+            OutlinedButton(onPressed: onRetry, child: Text(context.l10n.tryAgain)),
           ],
         ],
       ),
@@ -74,7 +75,7 @@ class EmptyView extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: AppColors.textSecondary),
           ),
           if (action != null) ...[const SizedBox(height: AppSpacing.lg), action!],
         ],

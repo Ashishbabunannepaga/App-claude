@@ -28,3 +28,18 @@ mobile/ios/Runner/GoogleService-Info.plist
 .DS_Store
 .idea/
 .vscode/
+
+# Firebase settings for `flutter run --dart-define-from-file=firebase.json` (copy firebase.example.json)
+mobile/firebase.json
+# Firebase service-account keys (server push). Never commit them.
+*service-account*.json
+
+# Accuracy test sets are real people's policies: never commit them
+answers.csv
+results-*.csv
+capitup-accuracy/
+
+# Local scratch: logs, demo documents, emulator screenshots
+backend-dev.log
+demo-pdfs/
+emu-screen.png

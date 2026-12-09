@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,17 +10,15 @@ import '../../core/widgets/demo_badge.dart';
 import '../policy/data/models.dart';
 import '../policy/data/policy_repository.dart';
 import '../policy/presentation/clauses_screen.dart';
+import '../../core/locale.dart';
+import '../ai/ai_consent.dart';
+import '../auth/data/auth_controller.dart';
 
-const _suggestions = {
-  'health': [
-    'Is maternity covered?',
-    'What is the room rent limit?',
-    'What is the waiting period for pre-existing diseases?',
-    'What is excluded?',
-  ],
-  'motor': ['Is zero depreciation included?', 'What is my IDV?', 'Is roadside assistance covered?'],
-  'life': ['What is the death benefit?', 'Who is the nominee?', 'Can I surrender this policy?'],
-  'other': ['What does this policy cover?', 'What is excluded?'],
+Map<String, List<String>> _suggestions(AppLocalizations t) => {
+  'health': [t.sugMaternity, t.sugRoomRent, t.sugPed, t.sugExcluded],
+  'motor': [t.sugZeroDep, t.sugIdv, t.sugRoadside],
+  'life': [t.sugDeathBenefit, t.sugNominee, t.sugSurrender],
+  'other': [t.sugCover, t.sugExcluded],
 };
 
 final _historyProvider = FutureProvider.autoDispose.family<List<Answer>, String>(
@@ -64,6 +64,7 @@ class _AskScreenState extends ConsumerState<AskScreen> {
       final answer = await ref.read(policyRepositoryProvider).ask(widget.policyId, question);
       setState(() => _session.add(answer));
     } on ApiException catch (e) {
+      if (e.code == 'ai_consent_required') unawaited(ref.read(authControllerProvider.notifier).refreshUser());
       setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _pending = null);
@@ -88,86 +89,97 @@ class _AskScreenState extends ConsumerState<AskScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Ask about your policy'),
+            Text(context.l10n.askAboutYourPolicy),
             if (policy.value != null)
-              Text(policy.value!.displayName, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+              Text(policy.value!.displayName, style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
           ],
         ),
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: AsyncValueView(
-              value: history,
-              onRetry: () => ref.invalidate(_historyProvider(widget.policyId)),
-              data: (past) {
-                final all = [...past, ..._session];
-                if (!_scrolledToHistory && past.isNotEmpty) {
-                  _scrolledToHistory = true;
-                  _scrollToEnd(animate: false);
-                }
-                if (all.isEmpty && _pending == null) {
-                  return _Suggestions(
-                    questions: _suggestions[policy.value?.policyType ?? 'other'] ?? _suggestions['other']!,
-                    onTap: _ask,
-                  );
-                }
-                return ListView(
-                  controller: _scroll,
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  children: [
-                    for (final a in all) ...[_QuestionBubble(a.question), _AnswerBubble(a)],
-                    if (_pending != null) ...[
-                      _QuestionBubble(_pending!),
-                      const Padding(
-                        padding: EdgeInsets.all(AppSpacing.md),
-                        child: Row(
-                          children: [
-                            SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                            SizedBox(width: AppSpacing.sm),
-                            Text('Checking your policy document…', style: TextStyle(color: AppColors.textSecondary)),
+      body: !ref.watch(authControllerProvider.select((s) => s.user?.aiConsent ?? false))
+          ? ListView(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              children: [AiConsentGate(message: context.l10n.askAiOffBody, child: const SizedBox.shrink())],
+            )
+          : Column(
+              children: [
+                Expanded(
+                  child: AsyncValueView(
+                    value: history,
+                    onRetry: () => ref.invalidate(_historyProvider(widget.policyId)),
+                    data: (past) {
+                      final all = [...past, ..._session];
+                      if (!_scrolledToHistory && past.isNotEmpty) {
+                        _scrolledToHistory = true;
+                        _scrollToEnd(animate: false);
+                      }
+                      if (all.isEmpty && _pending == null) {
+                        return _Suggestions(
+                          questions:
+                              _suggestions(context.l10n)[policy.value?.policyType ?? 'other'] ??
+                              _suggestions(context.l10n)['other']!,
+                          onTap: _ask,
+                        );
+                      }
+                      return ListView(
+                        controller: _scroll,
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        children: [
+                          for (final a in all) ...[_QuestionBubble(a.question), _AnswerBubble(a)],
+                          if (_pending != null) ...[
+                            _QuestionBubble(_pending!),
+                            Padding(
+                              padding: const EdgeInsets.all(AppSpacing.md),
+                              child: Row(
+                                children: [
+                                  const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Text(context.l10n.checkingDocument, style: TextStyle(color: AppColors.textSecondary)),
+                                ],
+                              ),
+                            ),
                           ],
+                          if (_error != null)
+                            Padding(
+                              padding: const EdgeInsets.all(AppSpacing.sm),
+                              child: Text(_error!, style: TextStyle(color: AppColors.error)),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _input,
+                            maxLength: 500,
+                            minLines: 1,
+                            maxLines: 4,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: _ask,
+                            decoration: InputDecoration(hintText: context.l10n.askAQuestion, counterText: ''),
+                          ),
                         ),
-                      ),
-                    ],
-                    if (_error != null)
-                      Padding(
-                        padding: const EdgeInsets.all(AppSpacing.sm),
-                        child: Text(_error!, style: const TextStyle(color: AppColors.error)),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _input,
-                      maxLength: 500,
-                      minLines: 1,
-                      maxLines: 4,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: _ask,
-                      decoration: const InputDecoration(hintText: 'Ask a question…', counterText: ''),
+                        const SizedBox(width: AppSpacing.sm),
+                        IconButton.filled(
+                          onPressed: _pending == null ? () => _ask(_input.text) : null,
+                          icon: const Icon(Icons.send_rounded),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  IconButton.filled(
-                    onPressed: _pending == null ? () => _ask(_input.text) : null,
-                    icon: const Icon(Icons.send_rounded),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -181,14 +193,11 @@ class _Suggestions extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(AppSpacing.lg),
     children: [
-      const Icon(Icons.auto_awesome_rounded, size: 40, color: AppColors.secondary),
+      Icon(Icons.auto_awesome_rounded, size: 40, color: AppColors.secondary),
       const SizedBox(height: AppSpacing.md),
-      Text('Ask anything about this policy', style: Theme.of(context).textTheme.titleLarge),
+      Text(context.l10n.askAnythingPolicy, style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: AppSpacing.sm),
-      const Text(
-        'Answers come only from your policy document, with the page they were found on.',
-        style: TextStyle(color: AppColors.textSecondary),
-      ),
+      Text(context.l10n.answersFromDocument, style: TextStyle(color: AppColors.textSecondary)),
       const SizedBox(height: AppSpacing.lg),
       Wrap(
         spacing: AppSpacing.sm,
@@ -209,7 +218,7 @@ class _QuestionBubble extends StatelessWidget {
     child: Container(
       margin: const EdgeInsets.only(top: AppSpacing.md, left: 48),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: AppColors.primaryFill, borderRadius: BorderRadius.circular(16)),
       child: Text(text, style: const TextStyle(color: Colors.white)),
     ),
   );
@@ -235,15 +244,15 @@ class _AnswerBubble extends StatelessWidget {
         children: [
           DemoAiBadge(provider: answer.provider),
           if (!answer.answerable)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 6),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
               child: Row(
                 children: [
-                  Icon(Icons.help_outline_rounded, size: 16, color: AppColors.warning),
-                  SizedBox(width: 4),
+                  const Icon(Icons.help_outline_rounded, size: 16, color: AppColors.warning),
+                  const SizedBox(width: 4),
                   Text(
-                    'Not found in your document',
-                    style: TextStyle(color: AppColors.warning, fontWeight: FontWeight.w600, fontSize: 12),
+                    context.l10n.statusUnknown,
+                    style: const TextStyle(color: AppColors.warning, fontWeight: FontWeight.w600, fontSize: 12),
                   ),
                 ],
               ),
@@ -269,7 +278,10 @@ class _AnswerBubble extends StatelessWidget {
                         ClauseTypeBadge(c.type),
                         const SizedBox(width: AppSpacing.sm),
                         if (c.page != null)
-                          Text('Page ${c.page}', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                          Text(
+                            context.l10n.pageLabel('${c.page}'),
+                            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                          ),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -281,27 +293,34 @@ class _AnswerBubble extends StatelessWidget {
           if (answer.citations.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
             for (final c in answer.citations)
-              Theme(
-                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  dense: true,
-                  leading: const Icon(Icons.bookmark_outline_rounded, size: 18, color: AppColors.secondary),
-                  title: Text(
-                    'Source: ${c.label.isEmpty ? 'policy document' : c.label}',
-                    style: const TextStyle(color: AppColors.secondary, fontSize: 13),
+              // Its own transparent Material: the bubble's coloured box would otherwise hide the tile's tap ripple
+              // (and debug builds assert about it).
+              Material(
+                type: MaterialType.transparency,
+                child: Theme(
+                  data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    dense: true,
+                    leading: Icon(Icons.bookmark_outline_rounded, size: 18, color: AppColors.secondary),
+                    title: Text(
+                      context.l10n.sourceLabel(c.label.isEmpty ? context.l10n.policyDocument : c.label),
+                      style: TextStyle(color: AppColors.secondary, fontSize: 13),
+                    ),
+                    children: [
+                      Text('“${c.excerpt}”', style: const TextStyle(fontStyle: FontStyle.italic, fontSize: 13)),
+                    ],
                   ),
-                  children: [Text('“${c.excerpt}”', style: const TextStyle(fontStyle: FontStyle.italic, fontSize: 13))],
                 ),
               ),
             if (answer.confidence != 'high')
               Text(
-                'Confidence: ${answer.confidence}',
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                context.l10n.confidenceLabel(answer.confidence),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
               ),
           ],
           const SizedBox(height: 6),
-          Text(answer.disclaimer, style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+          Text(answer.disclaimer, style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
         ],
       ),
     ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/locale.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
 import '../data/auth_controller.dart';
@@ -22,6 +23,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   bool _loading = false;
   String? _error;
   late int _secondsLeft = widget.args.resendAfter;
+  late String _channel = widget.args.channel;
   Timer? _timer;
 
   @override
@@ -54,7 +56,12 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       // On success the router redirects away from this screen.
       await ref
           .read(authControllerProvider.notifier)
-          .verifyOtp(widget.args.identifier, _code.text, consent: widget.args.consent);
+          .verifyOtp(
+            widget.args.identifier,
+            _code.text,
+            consent: widget.args.consent,
+            contactConsent: widget.args.contactConsent,
+          );
     } on ApiException catch (e) {
       setState(() => _error = e.message);
     } finally {
@@ -65,7 +72,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   Future<void> _resend() async {
     try {
       final c = await ref.read(authControllerProvider.notifier).requestOtp(widget.args.identifier);
-      setState(() => _secondsLeft = c.resendAfter);
+      setState(() {
+        _secondsLeft = c.resendAfter;
+        _channel = c.channel;
+      });
       _startTimer();
     } on ApiException catch (e) {
       setState(() => _error = e.message);
@@ -80,9 +90,15 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
-            Text('Enter the 6-digit code', style: Theme.of(context).textTheme.headlineMedium),
+            Text(context.l10n.otpTitle, style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: AppSpacing.sm),
-            Text('Sent to ${widget.args.identifier}', style: const TextStyle(color: AppColors.textSecondary)),
+            Text(
+              _channel == 'whatsapp'
+                  ? context.l10n.otpSentOnWhatsApp(widget.args.identifier)
+                  : context.l10n.otpSentTo(widget.args.identifier),
+              key: const Key('otp-sent-to'),
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
             const SizedBox(height: AppSpacing.lg),
             TextField(
               controller: _code,
@@ -104,13 +120,13 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
               onPressed: _code.text.length == 6 && !_loading ? _verify : null,
               child: _loading
                   ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Verify'),
+                  : Text(context.l10n.verify),
             ),
             const SizedBox(height: AppSpacing.md),
             Center(
               child: TextButton(
                 onPressed: _secondsLeft > 0 ? null : _resend,
-                child: Text(_secondsLeft > 0 ? 'Resend code in ${_secondsLeft}s' : 'Resend code'),
+                child: Text(_secondsLeft > 0 ? context.l10n.resendIn(_secondsLeft) : context.l10n.resendCode),
               ),
             ),
           ],

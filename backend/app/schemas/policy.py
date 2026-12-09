@@ -114,8 +114,17 @@ class PolicyOut(BaseModel):
     renewal_status: Literal["pending", "renewed", "not_renewing"]
     members: list[MemberOut]
     nominees: list[NomineeOut]
+    policy_kind: Literal["group", "retail"] = "retail"
+    tpa_name: str | None = None
+    ai_analysed_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class AnalyseOut(BaseModel):
+    status: Literal["processing", "ready"]
+    policy_id: uuid.UUID
+    document_id: uuid.UUID | None = None
 
 
 class SummaryOut(BaseModel):
@@ -237,4 +246,45 @@ class CompareOut(BaseModel):
     policy_type: str
     policies: list[dict]
     rows: list[CompareRow]
+    disclaimer: str
+
+
+class ConsolidatedPolicy(BaseModel):
+    id: str
+    kind: Literal["group", "retail"]
+    policy_type: str
+    insurer: str | None
+    plan_name: str | None
+    organisation_name: str | None
+    sum_insured: float | None
+    end_date: date | None
+    days_to_expiry: int | None
+    status: str
+    room_rent_limit: str | None
+    copay_pct: float | None
+    has_topup: bool
+    verified: bool
+
+
+class ConsolidatedTotals(BaseModel):
+    health_sum_insured: float
+    policy_count: int
+    group_count: int
+    retail_count: int
+
+
+class ConsolidatedRenewal(BaseModel):
+    policy_id: str
+    end_date: date
+    days_to_expiry: int
+    kind: Literal["group", "retail"]
+    expired: bool
+
+
+class ConsolidatedOut(BaseModel):
+    as_of: date
+    totals: ConsolidatedTotals
+    policies: list[ConsolidatedPolicy]
+    gaps: list[InsightOut]
+    renewals: list[ConsolidatedRenewal]
     disclaimer: str

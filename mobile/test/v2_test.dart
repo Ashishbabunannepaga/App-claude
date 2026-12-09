@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:insureiq/l10n/app_localizations.dart';
 import 'package:insureiq/app/theme/app_theme.dart';
 import 'package:insureiq/core/ui/art.dart';
 import 'package:insureiq/core/ui/skeleton.dart';
@@ -16,6 +17,8 @@ Widget _app(Widget child, {List overrides = const []}) => ProviderScope(
   // ignore: argument_type_not_assignable
   overrides: [...overrides],
   child: MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     theme: AppTheme.light(),
     builder: (context, child) =>
         MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: child!),
@@ -133,5 +136,14 @@ void main() {
     expect(taps, 1);
     expect(find.bySemanticsLabel('Add policy'), findsWidgets);
     semantics.dispose();
+  });
+
+  test('button labels keep the Indian-script fallback fonts (Hindi on filled/outlined buttons)', () {
+    for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+      for (final style in [theme.filledButtonTheme.style!, theme.outlinedButtonTheme.style!]) {
+        final text = style.textStyle!.resolve({})!;
+        expect(text.fontFamilyFallback, contains('NotoSansDevanagari'));
+      }
+    }
   });
 }

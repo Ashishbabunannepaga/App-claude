@@ -9,6 +9,7 @@ import '../../core/widgets/async_states.dart';
 import '../../core/utils/formatters.dart';
 import 'coverage_data.dart';
 import 'coverage_widgets.dart';
+import '../../core/locale.dart';
 
 /// Coverage report for one of the user's policies, or a sample report when [policyId] is null.
 class CoverageReportScreen extends ConsumerStatefulWidget {
@@ -38,7 +39,7 @@ class _CoverageReportScreenState extends ConsumerState<CoverageReportScreen> {
         ? ref.watch(demoReportProvider(_type))
         : ref.watch(coverageReportProvider(widget.policyId!));
     return Scaffold(
-      appBar: AppBar(title: Text(widget.demo ? 'Sample report' : 'Coverage report')),
+      appBar: AppBar(title: Text(widget.demo ? context.l10n.sampleReport : context.l10n.coverageReport)),
       bottomNavigationBar: _BottomBar(policyId: widget.policyId),
       body: Column(
         children: [
@@ -71,8 +72,8 @@ class _CoverageReportScreenState extends ConsumerState<CoverageReportScreen> {
                   ? _ReportBody(key: ValueKey(r.policyType), report: r, policyId: widget.policyId)
                   : EmptyView(
                       icon: Icons.fact_check_rounded,
-                      title: 'Report not available',
-                      message: r.note ?? 'Coverage reports are available for health, life and motor policies.',
+                      title: context.l10n.reportNotAvailable,
+                      message: r.note ?? context.l10n.reportTypesNote,
                     ),
             ),
           ),
@@ -109,7 +110,7 @@ class _TypePill extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              color: selected ? Colors.white : AppColors.textPrimary,
+              color: selected ? AppColors.surface : AppColors.textPrimary,
               fontWeight: FontWeight.w700,
               fontSize: 13,
             ),
@@ -184,7 +185,7 @@ class _ReportBodyState extends State<_ReportBody> {
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Text(
             [if (r.note != null) r.note!, r.disclaimer].join('\n\n'),
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, fontStyle: FontStyle.italic),
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontStyle: FontStyle.italic),
           ),
         ),
       ],
@@ -257,7 +258,7 @@ class _ScenarioCarouselState extends State<_ScenarioCarousel> {
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(color: const Color(0xFFB8C0CE), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(10)),
                 child: Text(
                   '${_page + 1}/$n',
                   style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
@@ -286,7 +287,7 @@ class _ScenarioCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = StatusStyle.of(scenario.status);
+    final style = StatusStyle.of(scenario.status, context.l10n);
     return Material(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(20),
@@ -344,7 +345,7 @@ class _Summary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget stat(String status, String label) {
-      final s = StatusStyle.of(status);
+      final s = StatusStyle.of(status, context.l10n);
       return Expanded(
         child: Column(
           children: [
@@ -359,7 +360,7 @@ class _Summary extends StatelessWidget {
                 ),
               ],
             ),
-            Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+            Text(label, style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
           ],
         ),
       );
@@ -375,7 +376,7 @@ class _Summary extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    report.title ?? 'Your cover at a glance',
+                    report.title ?? context.l10n.coverAtGlance,
                     style: const TextStyle(fontWeight: FontWeight.w700),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -408,7 +409,7 @@ class _SectionTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       border: Border(bottom: BorderSide(color: AppColors.border)),
     ),
     child: SingleChildScrollView(
@@ -479,7 +480,7 @@ class _SectionView extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 2),
-        Text(section.subtitle, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+        Text(section.subtitle, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
         const SizedBox(height: AppSpacing.sm),
         if (section.key == 'add_ons')
           Theme(
@@ -489,8 +490,8 @@ class _SectionView extends StatelessWidget {
               childrenPadding: EdgeInsets.zero,
               initiallyExpanded: true,
               title: Text(
-                '${section.items.length} add-ons',
-                style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+                context.l10n.addOnsCount(section.items.length),
+                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.textSecondary),
               ),
               children: [
                 for (final row in section.items)
@@ -521,7 +522,7 @@ class _RowTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = StatusStyle.of(row.status);
+    final style = StatusStyle.of(row.status, context.l10n);
     final valueColor = switch (row.status) {
       'missing' => AppColors.errorText,
       'unknown' => AppColors.unknownText,
@@ -535,7 +536,7 @@ class _RowTile extends StatelessWidget {
         color: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: AppColors.border),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -575,11 +576,11 @@ class _RowSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = StatusStyle.of(row.status);
+    final style = StatusStyle.of(row.status, context.l10n);
     final source = switch (row.source) {
-      'document' => row.page != null ? 'From your policy · page ${row.page}' : 'From your policy details',
-      'clause' => 'From your policy wording${row.page != null ? ' · page ${row.page}' : ''}',
-      _ => 'Not mentioned in the document we read',
+      'document' => row.page != null ? context.l10n.fromPolicyPage(row.page!) : context.l10n.fromPolicyDetails,
+      'clause' => '${context.l10n.fromPolicyWording}${row.page != null ? ' · ${context.l10n.pageN(row.page!)}' : ''}',
+      _ => context.l10n.notMentioned,
     };
     return SafeArea(
       child: Padding(
@@ -603,7 +604,7 @@ class _RowSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.md),
-            const Text('Why it matters', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(context.l10n.whyItMatters, style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(row.why),
             if (row.detail != null && row.detail != row.value) ...[
@@ -614,23 +615,23 @@ class _RowSheet extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.background,
                   borderRadius: BorderRadius.circular(12),
-                  border: const Border(left: BorderSide(color: AppColors.secondary, width: 3)),
+                  border: Border(left: BorderSide(color: AppColors.secondary, width: 3)),
                 ),
                 child: Text('"${row.detail}"', style: const TextStyle(fontStyle: FontStyle.italic)),
               ),
             ],
             const SizedBox(height: AppSpacing.sm),
-            Text(source, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            Text(source, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
             if (policyId != null) ...[
               const SizedBox(height: AppSpacing.md),
               OutlinedButton.icon(
                 onPressed: () {
                   Navigator.pop(context);
-                  final q = Uri.encodeQueryComponent('What does my policy say about ${row.label.toLowerCase()}?');
+                  final q = Uri.encodeQueryComponent(context.l10n.askAboutThisQ(row.label.toLowerCase()));
                   context.push('/policy/$policyId/ask?q=$q');
                 },
                 icon: const Icon(Icons.auto_awesome_rounded),
-                label: const Text('Ask about this'),
+                label: Text(context.l10n.askAboutThis),
               ),
             ],
           ],
@@ -647,9 +648,9 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.sm),
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       color: AppColors.surface,
-      boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, -2))],
+      boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, -2))],
     ),
     child: SafeArea(
       top: false,
@@ -657,7 +658,7 @@ class _BottomBar extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              policyId == null ? 'See this for your own policy' : 'Questions about your cover?',
+              policyId == null ? context.l10n.seeForOwnPolicy : context.l10n.questionsAboutCover,
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
             ),
           ),
@@ -669,7 +670,7 @@ class _BottomBar extends StatelessWidget {
                 minimumSize: const Size.fromHeight(46),
               ),
               onPressed: () => policyId == null ? context.push('/add') : context.push('/policy/$policyId/ask'),
-              child: Text(policyId == null ? 'Add policy' : 'Ask AI'),
+              child: Text(policyId == null ? context.l10n.addPolicyShort : context.l10n.askAi),
             ),
           ),
         ],

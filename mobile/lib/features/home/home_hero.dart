@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/locale.dart';
 import '../../app/theme/app_colors.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/ui/art.dart';
@@ -11,27 +12,17 @@ import '../../core/ui/pressable.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/policy_card.dart';
 import '../account/data/account_repository.dart';
+import '../auth/data/auth_controller.dart';
 import '../coverage/coverage_widgets.dart';
 import '../policy/data/models.dart';
 import '../policy/data/policy_repository.dart';
 
 /// Everyday situations the hero cycles through. Each one is answered by the coverage report.
-const heroScenarios = [
-  'a maternity bill?',
-  'a knee surgery?',
-  'a flooded car engine?',
-  'a 10-day ICU stay?',
-  'your family\'s future?',
-];
+List<String> heroScenarios(AppLocalizations t) => [t.hero1, t.hero2, t.hero3, t.hero4, t.hero5];
 
 /// Picks one of the user's policies (skipping the sheet when there is only one) and returns its id.
 /// [types] limits the choice, e.g. {'life'} for nominees.
-Future<String?> pickPolicy(
-  BuildContext context,
-  WidgetRef ref, {
-  Set<String>? types,
-  String title = 'Which policy?',
-}) async {
+Future<String?> pickPolicy(BuildContext context, WidgetRef ref, {Set<String>? types, String? title}) async {
   final all = (ref.read(policiesProvider).value ?? const <Policy>[])
       .where((p) => p.verified && p.policyType != 'other' && (types == null || types.contains(p.policyType)))
       .toList();
@@ -46,7 +37,7 @@ Future<String?> pickPolicy(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
-            child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+            child: Text(title ?? context.l10n.whichPolicy, style: Theme.of(context).textTheme.titleLarge),
           ),
           for (final p in all)
             ListTile(
@@ -84,7 +75,7 @@ class _HomeHeroState extends ConsumerState<HomeHero> {
     _timer?.cancel();
     if (!(MediaQuery.maybeOf(context)?.disableAnimations ?? false)) {
       _timer = Timer.periodic(const Duration(milliseconds: 2800), (_) {
-        if (mounted) setState(() => _i = (_i + 1) % heroScenarios.length);
+        if (mounted) setState(() => _i = (_i + 1) % 5);
       });
     }
   }
@@ -117,7 +108,7 @@ class _HomeHeroState extends ConsumerState<HomeHero> {
       ),
       child: Stack(
         children: [
-          Positioned(right: -22, top: -18, child: SceneArt(Scene.shield, size: 180, backdrop: false)),
+          const Positioned(right: -22, top: -18, child: SceneArt(Scene.shield, size: 180, backdrop: false)),
           Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
@@ -126,7 +117,7 @@ class _HomeHeroState extends ConsumerState<HomeHero> {
                 SizedBox(
                   width: 190,
                   child: Text(
-                    'Will your policy cover',
+                    context.l10n.willPolicyCover,
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 24,
@@ -151,7 +142,7 @@ class _HomeHeroState extends ConsumerState<HomeHero> {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                     decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(8)),
                     child: Text(
-                      heroScenarios[_i],
+                      heroScenarios(context.l10n)[_i],
                       style: const TextStyle(color: AppColors.ink, fontSize: 20, fontWeight: FontWeight.w800),
                     ),
                   ),
@@ -160,9 +151,9 @@ class _HomeHeroState extends ConsumerState<HomeHero> {
                 if (widget.hasPolicies && s != null) ...[
                   Row(
                     children: [
-                      _Stat('Health', formatInrCompact(s.healthCover)),
-                      _Stat('Life', formatInrCompact(s.lifeCover)),
-                      _Stat('Per year', formatInrCompact(s.totalAnnualPremium)),
+                      _Stat(context.l10n.statHealth, formatInrCompact(s.healthCover)),
+                      _Stat(context.l10n.statLife, formatInrCompact(s.lifeCover)),
+                      _Stat(context.l10n.perYear, formatInrCompact(s.totalAnnualPremium)),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -170,18 +161,18 @@ class _HomeHeroState extends ConsumerState<HomeHero> {
                     style: FilledButton.styleFrom(backgroundColor: AppColors.gold, foregroundColor: AppColors.ink),
                     onPressed: _openReport,
                     icon: const Icon(Icons.fact_check_rounded),
-                    label: const Text('See your coverage report'),
+                    label: Text(context.l10n.seeCoverageReport),
                   ),
                 ] else ...[
                   FilledButton(
                     style: FilledButton.styleFrom(backgroundColor: AppColors.gold, foregroundColor: AppColors.ink),
                     onPressed: () => context.push('/add'),
-                    child: const Row(
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Flexible(child: Text('Add a policy', overflow: TextOverflow.ellipsis)),
-                        SizedBox(width: AppSpacing.sm),
-                        CoinChip('+50'),
+                        Flexible(child: Text(context.l10n.addAPolicy, overflow: TextOverflow.ellipsis)),
+                        const SizedBox(width: AppSpacing.sm),
+                        const CoinChip('+50'),
                       ],
                     ),
                   ),
@@ -192,7 +183,7 @@ class _HomeHeroState extends ConsumerState<HomeHero> {
                       side: const BorderSide(color: Color(0x66FFFFFF), width: 1.5),
                     ),
                     onPressed: () => context.push('/report/sample'),
-                    child: const Text('See a sample report'),
+                    child: Text(context.l10n.seeSampleReport),
                   ),
                 ],
               ],
@@ -230,13 +221,12 @@ class AskBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Pressable(
-    semanticLabel: 'Ask about your cover',
+    semanticLabel: context.l10n.askAboutYourCover,
     onTap: () async {
-      final id = await pickPolicy(context, ref, title: 'Ask about which policy?');
+      final id = await pickPolicy(context, ref, title: context.l10n.askWhichPolicy);
       if (!context.mounted) return;
       if (id == null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Add a policy first, then you can ask questions about it.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.addPolicyFirst)));
         return;
       }
       context.push('/policy/$id/ask');
@@ -249,13 +239,13 @@ class AskBar extends ConsumerWidget {
         border: Border.all(color: AppColors.border),
         boxShadow: AppShadows.card,
       ),
-      child: const Row(
+      child: Row(
         children: [
           Icon(Icons.auto_awesome_rounded, color: AppColors.primary),
-          SizedBox(width: AppSpacing.sm),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
-              'Ask anything about your cover',
+              context.l10n.askAnything,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: AppColors.textSecondary),
@@ -314,49 +304,68 @@ class ServiceTile extends StatelessWidget {
   );
 }
 
-/// Request a call with an insurance expert. Goes to the support queue (category expert_review).
+/// Request a call with an insurance expert. Goes to the support queue (category expert_review) and, with the
+/// client's "CapitUp may contact me" consent, to the LMS leads feed. A client who hasn't given that consent ticks
+/// it here (unticked by default); the request can't be sent without it, because the expert is CapitUp calling.
 class ExpertReviewCard extends ConsumerWidget {
   const ExpertReviewCard({super.key});
 
   Future<void> _request(BuildContext context, WidgetRef ref) async {
+    final hadConsent = ref.read(authControllerProvider).user?.contactConsent ?? false;
+    var agreed = hadConsent;
     final note = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Request a policy review'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'An insurance expert will call you on your registered number to walk through your policies. '
-              'We won\'t try to sell you anything.',
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: Text(context.l10n.requestReview),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(context.l10n.expertWillCall),
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  controller: note,
+                  maxLines: 3,
+                  decoration: InputDecoration(hintText: context.l10n.helpWithOptional),
+                ),
+                if (!hadConsent)
+                  CheckboxListTile(
+                    key: const Key('expert-contact-consent'),
+                    value: agreed,
+                    onChanged: (v) => setState(() => agreed = v ?? false),
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: Text(context.l10n.expertCallConsent, style: const TextStyle(fontSize: 13)),
+                  ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: note,
-              maxLines: 3,
-              decoration: const InputDecoration(hintText: 'What would you like help with? (optional)'),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.l10n.cancel)),
+            TextButton(
+              key: const Key('expert-request-call'),
+              onPressed: agreed ? () => Navigator.pop(ctx, true) : null,
+              child: Text(context.l10n.requestCall),
             ),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Request call')),
-        ],
       ),
     );
     final text = note.text.trim();
     note.dispose();
     if (ok != true || !context.mounted) return;
     try {
+      if (!hadConsent) {
+        await ref.read(authControllerProvider.notifier).updateProfile({'contact_consent': true});
+      }
       await ref
           .read(accountRepositoryProvider)
           .contactSupport('expert_review', text.length >= 5 ? text : 'Please review my policies.');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Request sent. Our team will call you on your registered number.')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.requestSent)));
       }
     } on ApiException catch (e) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
@@ -369,27 +378,24 @@ class ExpertReviewCard extends ConsumerWidget {
     child: Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: const Color(0xFFEDEAFB),
+        color: AppColors.lavenderTint,
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
       ),
       child: Row(
         children: [
-          const CircleAvatar(
+          CircleAvatar(
             radius: 28,
-            backgroundColor: Colors.white,
+            backgroundColor: AppColors.surface,
             child: Icon(Icons.support_agent_rounded, color: AppColors.life, size: 30),
           ),
           const SizedBox(width: AppSpacing.md),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Talk to an expert', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                SizedBox(height: 2),
-                Text(
-                  'A 30-minute walk through your cover and what to do next. No selling.',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-                ),
+                Text(context.l10n.talkToExpert, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                const SizedBox(height: 2),
+                Text(context.l10n.expertPitch, style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
               ],
             ),
           ),
