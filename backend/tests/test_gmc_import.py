@@ -494,3 +494,40 @@ def test_second_member_cannot_take_the_same_user(source):
     with SessionLocal() as db:
         assert db.scalar(select(func.count()).select_from(Member).where(Member.user_id == uid)) == 1
     assert report.as_dict()["counts"]["users_ambiguous"] == 1
+
+
+def test_the_readonly_role_script_is_enough_and_cannot_write(source):
+    """deploy/dhairya-readonly-role.sql grants exactly what the importer reads, and nothing that writes."""
+    from pathlib import Path
+
+    from sqlalchemy.engine import make_url
+
+    sql = (Path(__file__).resolve().parents[2] / "deploy" / "dhairya-readonly-role.sql").read_text()
+    sql = sql.replace("SCHEMA public", f"SCHEMA {SCHEMA}").replace("search_path TO public", f"search_path TO {SCHEMA}")
+    eng = create_engine(SRC_URL)
+    with eng.begin() as c:
+        if c.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = 'capitup_reader'")):
+            c.execute(text("DROP OWNED BY capitup_reader"))
+            c.execute(text("DROP ROLE capitup_reader"))
+        c.exec_driver_sql(sql)
+        c.execute(text("ALTER ROLE capitup_reader PASSWORD 'test-only-pw'"))
+    reader_url = make_url(SRC_URL).set(username="capitup_reader", password="test-only-pw")
+    try:
+        conn = open_source(reader_url.render_as_string(hide_password=False), search_path=SCHEMA)
+        try:
+            report = do_import(conn, apply=False)
+            assert report.as_dict()["counts"]["members_new"] == 2
+            with pytest.raises(Exception, match="read-only|permission denied"):
+                conn.execute(text("UPDATE \"Tenant\" SET name = 'x'"))
+        finally:
+            conn.close()
+        reader = create_engine(reader_url)
+        with reader.connect() as rc:
+            with pytest.raises(Exception, match="permission denied"):
+                rc.execute(text(f'SELECT id FROM {SCHEMA}."PolicyRule"'))  # a column outside the list
+        reader.dispose()
+    finally:
+        with eng.begin() as c:
+            c.execute(text("DROP OWNED BY capitup_reader"))
+            c.execute(text("DROP ROLE capitup_reader"))
+        eng.dispose()
