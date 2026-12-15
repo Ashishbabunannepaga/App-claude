@@ -30,6 +30,7 @@ Answers for the app as built. Re-check if you add analytics or ads.
 | Data type (Play's names) | Collected | Shared | Why | Optional |
 |---|---|---|---|---|
 | Personal info: Phone number | Yes | No | Account management (sign-in) | No |
+| Personal info: Email address | Yes | No | Account management (sign-in) | Yes |
 | Personal info: Name | Yes | No | App functionality | Yes |
 | Personal info: Other info (date of birth, city) | Yes | No | App functionality | Yes |
 | Financial info: Other financial info (policies, premium, cover) | Yes | No | App functionality | No |
@@ -39,7 +40,7 @@ Answers for the app as built. Re-check if you add analytics or ads.
 | App info and performance: Crash logs, Diagnostics | Yes (crash type and stack trace, numbers and emails masked) | No | Analytics (stability) | No |
 | Device or other IDs (push token) | Yes, if notifications allowed | No | App functionality | Yes |
 
-- Processors acting for you (Google Gemini, host, storage, SMS, Firebase) count as **service providers**, not "sharing", under Play's definitions.
+- Processors acting for you (Google Gemini, host, storage, Meta WhatsApp and the email provider for sign-in codes, Firebase) count as **service providers**, not "sharing", under Play's definitions.
 - **Encrypted in transit**: Yes (HTTPS only; a production build refuses http://).
 - **Users can request deletion**: Yes, in the app (Profile > Privacy > Delete account) and by email.
 

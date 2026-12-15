@@ -41,12 +41,13 @@ Status key: ✅ done and checked here · 🟡 done in code, you must finish an a
 - [ ] Postgres 16 with the `pgvector` extension, separate from dev, daily backups on.
 - [ ] Redis (rate limits + Celery queue).
 - [ ] Object storage: Cloudflare R2 or S3 bucket (private), keys with access to that bucket only.
-- [ ] SMS: MSG91 account, DLT-registered OTP template (Indian telecom rule; takes days).
+- [ ] WhatsApp: Meta WhatsApp Cloud API number + approved AUTHENTICATION template with a copy-code button (approval can take a day).
+- [ ] Email: SMTP account for login codes (the fallback), with SPF/DKIM on the sending domain.
 - [ ] Firebase project for push (FCM service account JSON).
 - [ ] Domain, e.g. `capitup.in`, with `api.` pointing at the host.
 
 ### Environment variables on the host (names from `backend/.env.example`)
-`ENV=production`, `DATABASE_URL`, `REDIS_URL`, `TASKS_EAGER=false`, `JWT_SECRET` (64 random chars), `OTP_HMAC_SECRET`, `OTP_SENDER=msg91`, `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`, `STORAGE_BACKEND=s3`, `S3_BUCKET`, `S3_ENDPOINT_URL` (R2), `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AI_PROVIDER=gemini`, `EMBEDDING_PROVIDER=gemini`, `GEMINI_API_KEY`, `PUSH_SENDER=fcm`, `FCM_PROJECT_ID`, `FCM_SERVICE_ACCOUNT_JSON`, `RATE_LIMIT_BACKEND=redis`, `CORS_ORIGINS=[]`. Do **not** set `REVIEW_LOGIN_*` except for a store-review account.
+`ENV=production`, `DATABASE_URL`, `REDIS_URL`, `TASKS_EAGER=false`, `JWT_SECRET` (64 random chars), `OTP_HMAC_SECRET`, `WHATSAPP_SENDER=meta`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANGUAGE`, `EMAIL_SENDER=smtp`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `EMAIL_FROM`, `STORAGE_BACKEND=s3`, `S3_BUCKET`, `S3_ENDPOINT_URL` (R2), `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AI_PROVIDER=gemini`, `EMBEDDING_PROVIDER=gemini`, `GEMINI_API_KEY`, `PUSH_SENDER=fcm`, `FCM_PROJECT_ID`, `FCM_SERVICE_ACCOUNT_JSON`, `RATE_LIMIT_BACKEND=redis`, `CORS_ORIGINS=[]`. Do **not** set `REVIEW_LOGIN_*` except for a store-review account.
 
 ### Processes to run on the host
 - API: the Dockerfile's default command

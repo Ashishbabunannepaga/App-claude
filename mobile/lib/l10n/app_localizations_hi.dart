@@ -73,6 +73,69 @@ class AppLocalizationsHi extends AppLocalizations {
   String get mobileNumber => 'मोबाइल नंबर';
 
   @override
+  String get emailAddress => 'ईमेल पता';
+
+  @override
+  String get invalidEmail => 'सही ईमेल पता डालें';
+
+  @override
+  String get getCodeOnWhatsApp => 'WhatsApp पर कोड पाएँ';
+
+  @override
+  String get emailMeCode => 'ईमेल पर कोड भेजें';
+
+  @override
+  String get useEmailInstead => 'इसके बजाय ईमेल इस्तेमाल करें';
+
+  @override
+  String get useMobileInstead => 'इसके बजाय मोबाइल नंबर इस्तेमाल करें';
+
+  @override
+  String get whatsappLoginHint => 'हम आपका लॉगिन कोड WhatsApp पर भेजेंगे।';
+
+  @override
+  String get emailLoginHint =>
+      'हम आपको ईमेल पर लॉगिन कोड भेजेंगे। अगर आपने यह ईमेल अपने खाते में जोड़ा है, तो आप उसी खाते में साइन इन करेंगे।';
+
+  @override
+  String otpSentWhatsApp(String identifier) {
+    return 'हमने $identifier पर आपके WhatsApp में कोड भेजा है। संदेश में Copy code दबाएँ, फिर यहाँ पेस्ट करें।';
+  }
+
+  @override
+  String otpSentEmail(String identifier) {
+    return 'हमने $identifier पर कोड ईमेल किया है। न दिखे तो स्पैम फ़ोल्डर देखें।';
+  }
+
+  @override
+  String get noWhatsAppCode => 'WhatsApp पर नहीं मिला? इसके बजाय ईमेल इस्तेमाल करें';
+
+  @override
+  String get loginEmail => 'लॉगिन ईमेल';
+
+  @override
+  String get noLoginEmail => 'नहीं जोड़ा गया। WhatsApp उपलब्ध न होने पर साइन इन के लिए एक ईमेल जोड़ें।';
+
+  @override
+  String get addEmail => 'ईमेल जोड़ें';
+
+  @override
+  String get changeEmail => 'ईमेल बदलें';
+
+  @override
+  String get addEmailTitle => 'लॉगिन के लिए ईमेल';
+
+  @override
+  String get addEmailBody =>
+      'अगर WhatsApp काम न करे, तो आप इस ईमेल पर भेजे गए कोड से इसी खाते में साइन इन कर सकते हैं।';
+
+  @override
+  String get sendCode => 'कोड भेजें';
+
+  @override
+  String get emailAdded => 'ईमेल जोड़ दिया गया। अब आप इससे साइन इन कर सकते हैं।';
+
+  @override
   String get consentStart => 'मैं ';
 
   @override
@@ -89,15 +152,7 @@ class AppLocalizationsHi extends AppLocalizations {
       ' से सहमत हूँ, और इस सेवा के लिए अपने पॉलिसी दस्तावेज़ों की प्रोसेसिंग की अनुमति देता/देती हूँ।';
 
   @override
-  String get getOtp => 'OTP पाएँ';
-
-  @override
   String get otpTitle => '6 अंकों का कोड डालें';
-
-  @override
-  String otpSentTo(String identifier) {
-    return '$identifier पर भेजा गया';
-  }
 
   @override
   String get verify => 'पुष्टि करें';
@@ -1592,21 +1647,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get timedOut => 'कनेक्शन का समय खत्म हो गया। कृपया फिर कोशिश करें।';
 
   @override
-  String get otpWrongCode => 'यह कोड सही नहीं है। SMS देखकर फिर से कोशिश करें।';
-
-  @override
-  String get otpExpired => 'इस कोड की समय-सीमा खत्म हो गई है। नया कोड पाने के लिए दोबारा भेजें पर टैप करें।';
-
-  @override
-  String get invalidPhone => '10 अंकों का सही मोबाइल नंबर डालें।';
-
-  @override
-  String get otpTooMany => 'बहुत ज़्यादा कोशिशें हो गईं। कुछ मिनट रुककर फिर से कोशिश करें।';
-
-  @override
-  String get otpSendFailed => 'हम कोड नहीं भेज सके। कृपया फिर से कोशिश करें।';
-
-  @override
   String get cantReachServer => 'सर्वर तक नहीं पहुँच पा रहे। अपना इंटरनेट कनेक्शन जाँचें।';
 
   @override
@@ -1722,11 +1762,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get severityInfo => 'जानकारी के लिए';
-
-  @override
-  String otpSentOnWhatsApp(String identifier) {
-    return '$identifier पर WhatsApp पर भेजा गया';
-  }
 
   @override
   String get aiConsentTitle => 'अपनी पॉलिसियों के लिए AI चालू करें?';

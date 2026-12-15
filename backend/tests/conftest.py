@@ -9,7 +9,9 @@ os.environ.update(
     TASKS_EAGER="true",
     STORAGE_BACKEND="local",
     LOCAL_STORAGE_PATH=tempfile.mkdtemp(prefix="insureiq-test-"),
-    OTP_SENDER="console",
+    WHATSAPP_SENDER="console",
+    EMAIL_SENDER="console",
+    REVIEW_LOGIN_IDENTIFIER="",  # a developer's .env may set the store-review login; tests use real codes
     OTP_RESEND_COOLDOWN_SECONDS="0",
 )
 

@@ -308,7 +308,7 @@ void main() {
   });
 
   group('OTP channel', () {
-    for (final (channel, expected) in const [('whatsapp', 'WhatsApp'), ('sms', 'Sent to')]) {
+    for (final (channel, expected) in const [(OtpChannel.whatsapp, 'WhatsApp'), (OtpChannel.email, 'emailed')]) {
       testWidgets('says where the code went: $channel', (tester) async {
         await tester.pumpWidget(
           _app(OtpScreen(args: OtpArgs('+919000000001', true, 30, channel: channel)), _FakeGmc()),

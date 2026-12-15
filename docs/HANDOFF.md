@@ -42,8 +42,9 @@ Other docs: [`SETUP.md`](SETUP.md) (install and run, Windows included) ·
 ```
 Flutter app ──HTTPS + JWT──► FastAPI (/api/v1) ──► PostgreSQL 16 + pgvector
      │                          │
-     │ Firebase Phone Auth      ├─► Background jobs (inline in dev, Celery + Redis in production)
-     │ (SMS + ID token)         │      ├─► Storage: local folder (dev) / S3 or Cloudflare R2
+     │                          ├─► Login codes: WhatsApp (Meta Cloud API) / email (SMTP)
+     │                          ├─► Background jobs (inline in dev, Celery + Redis in production)
+     │                          │      ├─► Storage: local folder (dev) / S3 or Cloudflare R2
      └──────────────────────────┤      ├─► OCR: Tesseract → vision model fallback (OpenAI / Gemini)
                                 │      └─► AI gateway: OpenAI | Claude | Gemini | offline mock
                                 └─► /api/v1/partner/leads ◄── LMS cron (every 15 min, token-protected)
@@ -105,8 +106,8 @@ Uploading the **same file again after a failure** re-runs it; an already-read fi
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | – / `gpt-4.1-mini` | OpenAI calls (extraction, summaries, Ask AI, vision OCR) |
 | `EMBEDDING_PROVIDER` | `hashing` (fake) | `openai` / `gemini` / `local`. Run `python -m app.scripts.reembed` after changing it |
 | `OCR_PROVIDER` | `tesseract` | `tesseract`, `openai`, `gemini`, `paddle`, `none` |
-| `FIREBASE_PROJECT_ID` | unset | Enables phone login through Firebase (project `capitup-683ca`) |
-| `OTP_SENDER` | `console` | Fallback OTP: codes print in the backend log. `msg91` needs DLT registration |
+| `WHATSAPP_SENDER` | `console` | Login codes for mobile numbers. `meta` sends through the WhatsApp Cloud API with `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANGUAGE`. `console` prints the code in the backend log |
+| `EMAIL_SENDER` | `console` | Login codes for email addresses (the fallback). `smtp` sends with `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `EMAIL_FROM` |
 | `REVIEW_LOGIN_IDENTIFIER` / `_CODE` | unset | Fixed demo login for Play review and the demo scripts |
 | `LEADS_API_TOKEN` | unset | Turns on the LMS leads feed; same value goes into the LMS as `APP_LEADS_TOKEN` |
 | `STORAGE_BACKEND` | `local` | `s3` + bucket settings for production |
@@ -139,8 +140,11 @@ verify `/policy/:id/verify` · policy detail `/policy/:id` with edit, Ask AI, he
 clauses · sample report · rewards · emergency card · family · insights · compare · notifications · settings
 (notifications incl. the contact-consent switch, profile) · support · privacy.
 
-**Login:** if Firebase is configured, the app sends the SMS through Firebase, then exchanges Firebase's ID token
-at `POST /auth/firebase`. Without Firebase (or for email) it uses the backend's own OTP. Firebase config comes from
+**Login:** there is no SMS. The user enters a mobile number and the backend sends a 6-digit code to their WhatsApp
+(an AUTHENTICATION template with a "Copy code" button). If it doesn't arrive, "Use email instead" on the login or
+code screen switches to an emailed code. To make the email reach the **same** account, a signed-in user adds and
+verifies a login email in Profile > Edit profile (`POST /me/email/request` + `/me/email/verify`); an email that
+isn't on any account creates a new one. Firebase is used only for push; its config comes from
 `mobile/firebase.json` (git-ignored; copy `firebase.example.json`):
 
 ```
@@ -161,12 +165,12 @@ Base path `/api/v1`. Interactive docs at **`http://localhost:8000/docs`** (disab
 
 | Area | Method + path | Purpose |
 |---|---|---|
-| Auth (no token) | `POST /auth/otp/request` | Send an OTP to a phone or email (backend OTP path) |
+| Auth (no token) | `POST /auth/otp/request` | Send a code: a phone gets it on WhatsApp, an email by email. The reply's `channel` says which |
 | | `POST /auth/otp/verify` | Verify OTP → tokens. Creates the user on first sign-in (needs `consent`; `contact_consent` optional) |
-| | `POST /auth/firebase` | Sign in with a Firebase ID token (verified phone). Same body flags as above |
 | | `POST /auth/refresh` | New access + refresh token |
 | | `POST /auth/logout` | Revoke the refresh token |
 | Me | `GET/PATCH/DELETE /me` | Profile, settings (incl. `contact_consent`), delete account (7-day grace) |
+| | `POST /me/email/request`, `POST /me/email/verify` | Add or change the login email: a code goes to that address, and the verified email then signs in to this same account |
 | | `GET /me/export` | Everything we hold about the user (DPDP right of access) |
 | | `POST /me/devices`, `DELETE /me/devices/{token}` | Push tokens |
 | | `GET/POST /me/family`, `PATCH/DELETE /me/family/{id}` | Family members |
@@ -234,8 +238,8 @@ Tables (all in `app/models/entities.py`): `users` (incl. consent and contact-con
 ## 10. Current status
 
 **Done and working on the emulator**
-- Firebase phone login (Blaze plan needed for real SMS; use Firebase test numbers for testing). Backend OTP in
-  development prints the code in the server console.
+- Login with a code on WhatsApp, or by email as the fallback; a user can add a login email in Edit profile. In
+  development both print the code in the server console (`WHATSAPP_SENDER` / `EMAIL_SENDER=console`).
 - Upload of PDFs and photos, including all edge cases (print-locked and password PDFs, page and size limits,
   non-policies, multi-photo, stuck documents, re-upload after failure).
 - AI reading with OpenAI `gpt-6-luna`: **accuracy test passed 20 Nov, 279/280 fields right on 31 real policies**.
@@ -257,11 +261,12 @@ Tables (all in `app/models/entities.py`): `users` (incl. consent and contact-con
 | Release signing key (`.jks`) | Ashish | Back it up; losing it means a new app listing |
 | Production server, database, storage | Management (budget) + backend dev | Hosting not chosen yet |
 | IRDAI broker licence number in `privacy.html` | Management | Placeholder bracket still there |
-| Legal review of privacy page and terms | Management + lawyer | Lists OpenAI and Firebase as processors |
+| Legal review of privacy page and terms | Management + lawyer | Lists OpenAI, Meta (WhatsApp), the email provider and Firebase as processors |
 | Native Hindi review of app strings | Anyone fluent | `mobile/lib/l10n/app_hi.arb` |
 | OpenAI Zero Data Retention (optional) | Ashish | Apply to OpenAI before launch if we want no 30-day retention |
-| OTP testing on real phones | QA | Firebase test numbers first; see the Developer Handover |
-| Cheaper login SMS (Truecaller + Indian gateway, DLT) | Backend + app dev | Firebase SMS is ~₹6 each; see the Developer Handover |
+| WhatsApp login template approved | Ashish | AUTHENTICATION category, copy-code button, in WhatsApp Manager; then set `WHATSAPP_*` |
+| SMTP account for login emails | Ashish | Any provider with SPF/DKIM on capitupindia.com so codes don't land in spam |
+| Login testing on real phones | QA | WhatsApp code, "Use email instead", and adding a login email in Edit profile |
 
 ## 11. Known gotchas (Windows dev PC)
 

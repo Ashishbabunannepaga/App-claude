@@ -36,23 +36,25 @@ class Settings(BaseSettings):
     otp_max_attempts: int = 5
     otp_resend_cooldown_seconds: int = 30
     otp_max_requests_per_hour: int = 5
-    # How the login code reaches the user. "whatsapp" (Meta WhatsApp Cloud API, authentication template) is the
-    # cheapest per code in India; "msg91" is DLT SMS. With both configured, otp_fallback_sms sends by SMS when
-    # WhatsApp fails (number not on WhatsApp, template paused, API down).
-    otp_sender: Literal["console", "msg91", "whatsapp"] = "console"
-    msg91_auth_key: str | None = None
-    msg91_template_id: str | None = None
-    whatsapp_access_token: str | None = None  # system-user token from Meta Business Manager (secrets manager)
+    # Login codes go to a mobile number by WhatsApp and to an email address by email (the fallback).
+    # "console" prints the code to the server log (dev only; refused in production). No SMS.
+    whatsapp_sender: Literal["console", "meta"] = "console"
+    # Meta WhatsApp Cloud API with an approved AUTHENTICATION template (copy-code button).
     whatsapp_phone_number_id: str | None = None
-    whatsapp_otp_template: str = "capitup_login_otp"  # an approved AUTHENTICATION template with a copy-code button
-    whatsapp_template_language: str = "en"
-    whatsapp_api_version: str = "v21.0"
-    otp_fallback_sms: bool = True
+    whatsapp_access_token: str | None = None  # permanent system-user token, from the secrets manager
+    whatsapp_template_name: str | None = None
+    whatsapp_template_language: str = "en_US"  # must match the approved template's language exactly
+    whatsapp_api_version: str = "v27.0"
+    email_sender: Literal["console", "smtp"] = "console"
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_security: Literal["starttls", "ssl", "none"] = "starttls"
+    email_from: str = "CapitUp <no-reply@capitupindia.com>"
     # Store-review demo login. Set ONLY via environment in the review environment.
     review_login_identifier: str | None = None
     review_login_code: str | None = None
-    # Firebase phone sign-in: the Firebase project ID whose ID tokens we accept. Unset = disabled.
-    firebase_project_id: str | None = None
     privacy_policy_version: str = "2026-10-01"
     # Version of the optional "CapitUp may contact me" text the user agreed to.
     contact_consent_version: str = "2026-11-10"
@@ -169,12 +171,18 @@ class Settings(BaseSettings):
                 problems.append("PII_HMAC_KEY must be a strong secret (32+ characters)")
             if self.ai_provider == "mock" or self.embedding_provider == "hashing":
                 problems.append("MOCK AI/embedding providers are not allowed in production")
-            if self.otp_sender == "console":
-                problems.append("console OTP sender is not allowed in production")
-            if self.otp_sender == "whatsapp" and not (self.whatsapp_access_token and self.whatsapp_phone_number_id):
+            if self.whatsapp_sender == "console":
+                problems.append("WHATSAPP_SENDER=meta is required in production")
+            elif not (self.whatsapp_phone_number_id and self.whatsapp_access_token and self.whatsapp_template_name):
                 problems.append(
-                    "WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID are required for OTP_SENDER=whatsapp"
+                    "WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_ACCESS_TOKEN and WHATSAPP_TEMPLATE_NAME must be set"
                 )
+            if self.email_sender == "console":
+                problems.append("EMAIL_SENDER=smtp is required in production")
+            elif not self.smtp_host:
+                problems.append("SMTP_HOST must be set")
+            elif self.smtp_security == "none":
+                problems.append("SMTP_SECURITY must be starttls or ssl in production")
             if self.storage_backend == "local":
                 problems.append("local storage is not allowed in production")
             if self.push_sender == "log":

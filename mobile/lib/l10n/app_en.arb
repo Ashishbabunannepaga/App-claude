@@ -21,21 +21,45 @@
   "loginHeadline": "All your insurance.\nOne place. Clearly explained.",
   "loginSubhead": "Add your policies, understand what you're covered for, and never miss a renewal.",
   "mobileNumber": "Mobile number",
-  "consentStart": "I agree to the ",
-  "privacyPolicy": "Privacy Policy",
-  "consentAnd": " and ",
-  "terms": "Terms",
-  "consentEnd": ", and consent to my policy documents being processed to provide this service.",
-  "getOtp": "Get OTP",
-  "otpTitle": "Enter the 6-digit code",
-  "otpSentTo": "Sent to {identifier}",
-  "@otpSentTo": {
+  "emailAddress": "Email address",
+  "invalidEmail": "Enter a valid email address",
+  "getCodeOnWhatsApp": "Get code on WhatsApp",
+  "emailMeCode": "Email me a code",
+  "useEmailInstead": "Use email instead",
+  "useMobileInstead": "Use mobile number instead",
+  "whatsappLoginHint": "We'll send your login code on WhatsApp.",
+  "emailLoginHint": "We'll email you a login code. If you've added this email to your account, you'll sign in to the same account.",
+  "otpSentWhatsApp": "We sent a code to your WhatsApp at {identifier}. Tap Copy code in the message, then paste it here.",
+  "@otpSentWhatsApp": {
     "placeholders": {
       "identifier": {
         "type": "String"
       }
     }
   },
+  "otpSentEmail": "We emailed a code to {identifier}. Check your spam folder if you don't see it.",
+  "@otpSentEmail": {
+    "placeholders": {
+      "identifier": {
+        "type": "String"
+      }
+    }
+  },
+  "noWhatsAppCode": "Didn't get it on WhatsApp? Use email instead",
+  "loginEmail": "Login email",
+  "noLoginEmail": "Not added. Add one to sign in if WhatsApp isn't available.",
+  "addEmail": "Add email",
+  "changeEmail": "Change email",
+  "addEmailTitle": "Email for login",
+  "addEmailBody": "If WhatsApp isn't working, you can sign in to this same account with a code sent to this email.",
+  "sendCode": "Send code",
+  "emailAdded": "Email added. You can now sign in with it.",
+  "consentStart": "I agree to the ",
+  "privacyPolicy": "Privacy Policy",
+  "consentAnd": " and ",
+  "terms": "Terms",
+  "consentEnd": ", and consent to my policy documents being processed to provide this service.",
+  "otpTitle": "Enter the 6-digit code",
   "verify": "Verify",
   "resendIn": "Resend code in {seconds}s",
   "@resendIn": {
@@ -834,11 +858,6 @@
   "allow": "Allow",
   "somethingWrong": "Something went wrong",
   "timedOut": "The connection timed out. Please try again.",
-  "otpWrongCode": "That code is not right. Check the SMS and try again.",
-  "otpExpired": "This code has expired. Tap Resend for a new one.",
-  "invalidPhone": "Enter a valid 10-digit mobile number.",
-  "otpTooMany": "Too many attempts. Please wait a few minutes and try again.",
-  "otpSendFailed": "We couldn't send the code. Please try again.",
   "cantReachServer": "Can't reach the server. Check your internet connection.",
   "somethingWrongRetry": "Something went wrong. Please try again.",
   "appearance": "Appearance",
@@ -920,14 +939,6 @@
   "severityHigh": "High priority",
   "severityMedium": "Medium priority",
   "severityInfo": "For your information",
-  "otpSentOnWhatsApp": "Sent on WhatsApp to {identifier}",
-  "@otpSentOnWhatsApp": {
-    "placeholders": {
-      "identifier": {
-        "type": "String"
-      }
-    }
-  },
   "aiConsentTitle": "Turn on AI for your policies?",
   "aiConsentWhat": "To summarise a policy, answer your questions and spot gaps, we send the policy text to our AI provider. Your name, phone and ID numbers are masked first.",
   "aiConsentNotSold": "Your data is never sold or used to train AI models.",

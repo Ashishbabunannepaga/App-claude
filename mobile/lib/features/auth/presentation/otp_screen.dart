@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/locale.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
 import '../data/auth_controller.dart';
+import '../data/auth_repository.dart';
 import 'login_screen.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
@@ -23,7 +25,8 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   bool _loading = false;
   String? _error;
   late int _secondsLeft = widget.args.resendAfter;
-  late String _channel = widget.args.channel;
+
+  bool get _onWhatsApp => widget.args.channel == OtpChannel.whatsapp;
   Timer? _timer;
 
   @override
@@ -72,10 +75,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   Future<void> _resend() async {
     try {
       final c = await ref.read(authControllerProvider.notifier).requestOtp(widget.args.identifier);
-      setState(() {
-        _secondsLeft = c.resendAfter;
-        _channel = c.channel;
-      });
+      setState(() => _secondsLeft = c.resendAfter);
       _startTimer();
     } on ApiException catch (e) {
       setState(() => _error = e.message);
@@ -93,9 +93,9 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
             Text(context.l10n.otpTitle, style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              _channel == 'whatsapp'
-                  ? context.l10n.otpSentOnWhatsApp(widget.args.identifier)
-                  : context.l10n.otpSentTo(widget.args.identifier),
+              _onWhatsApp
+                  ? context.l10n.otpSentWhatsApp(widget.args.identifier)
+                  : context.l10n.otpSentEmail(widget.args.identifier),
               key: const Key('otp-sent-to'),
               style: TextStyle(color: AppColors.textSecondary),
             ),
@@ -129,6 +129,15 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 child: Text(_secondsLeft > 0 ? context.l10n.resendIn(_secondsLeft) : context.l10n.resendCode),
               ),
             ),
+            // WhatsApp may not reach this number (not on WhatsApp, no data): back to login on the email field.
+            if (_onWhatsApp)
+              Center(
+                child: TextButton(
+                  key: const Key('use-email-instead'),
+                  onPressed: _loading ? null : () => context.pop('email'),
+                  child: Text(context.l10n.noWhatsAppCode, textAlign: TextAlign.center),
+                ),
+              ),
           ],
         ),
       ),

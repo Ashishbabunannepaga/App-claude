@@ -1,94 +1,12 @@
-"""WhatsApp OTP (with SMS fallback) and the opt-in AI consent: no cloud AI call happens without it."""
+"""The opt-in AI consent: no cloud AI call happens without it. Login-code delivery: test_whatsapp_email_login.py."""
 
-import httpx
 import pytest
 
 from app.ai.consent_guard import AIConsentRequired, assert_cloud_ai_allowed, cloud_ai_blocked
 from app.core.config import get_settings
 from app.core.db import SessionLocal
-from app.core.errors import AppError
 from app.models import AuditLog, Document, Policy, PolicyChunk, User
-from app.services import auth_service
-from app.services.otp_sender import FallbackOtpSender, Msg91OtpSender, WhatsAppOtpSender, get_otp_sender
 from tests.conftest import make_pdf
-
-# ---- WhatsApp OTP ----------------------------------------------------------------------------------------
-
-
-def _wa() -> WhatsAppOtpSender:
-    return WhatsAppOtpSender("tok", "1234567890", "capitup_login_otp", "en", "v21.0")
-
-
-def test_whatsapp_payload_is_an_authentication_template_with_the_code_in_body_and_button():
-    p = _wa().payload("+919876543210", "482913")
-    assert p["to"] == "919876543210" and p["type"] == "template"
-    assert p["template"]["name"] == "capitup_login_otp"
-    body, button = p["template"]["components"]
-    assert body["parameters"][0]["text"] == "482913"
-    assert button["sub_type"] == "url" and button["parameters"][0]["text"] == "482913"
-
-
-def test_whatsapp_send_posts_to_the_cloud_api_and_reports_the_channel(monkeypatch):
-    seen = {}
-
-    def fake_post(url, headers, json, timeout):
-        seen.update(url=url, auth=headers["Authorization"], json=json)
-        return httpx.Response(200, request=httpx.Request("POST", url))
-
-    monkeypatch.setattr(httpx, "post", fake_post)
-    assert _wa().send("+919876543210", "111222") == "whatsapp"
-    assert seen["url"] == "https://graph.facebook.com/v21.0/1234567890/messages"
-    assert seen["auth"] == "Bearer tok"
-
-
-def test_whatsapp_failure_falls_back_to_sms_with_the_same_code(monkeypatch):
-    calls = []
-
-    def fake_post(url, headers=None, json=None, params=None, timeout=None):
-        calls.append(url)
-        if "facebook" in url:
-            return httpx.Response(400, request=httpx.Request("POST", url))
-        return httpx.Response(200, request=httpx.Request("POST", url))
-
-    monkeypatch.setattr(httpx, "post", fake_post)
-    sender = FallbackOtpSender(_wa(), Msg91OtpSender("k", "t"))
-    assert sender.send("+919876543210", "333444") == "sms"
-    assert "facebook" in calls[0] and "facebook" not in calls[1]
-
-
-def test_whatsapp_rejects_email_and_does_not_fall_back(monkeypatch):
-    monkeypatch.setattr(httpx, "post", lambda *a, **k: pytest.fail("no request for an email identifier"))
-    with pytest.raises(AppError) as e:
-        FallbackOtpSender(_wa(), Msg91OtpSender("k", "t")).send("a@example.test", "1")
-    assert e.value.code == "email_login_unavailable"
-
-
-def test_get_otp_sender_builds_whatsapp_with_sms_fallback(monkeypatch):
-    s = get_settings()
-    monkeypatch.setattr(s, "otp_sender", "whatsapp")
-    monkeypatch.setattr(s, "whatsapp_access_token", "tok")
-    monkeypatch.setattr(s, "whatsapp_phone_number_id", "123")
-    monkeypatch.setattr(s, "msg91_auth_key", "k")
-    monkeypatch.setattr(s, "msg91_template_id", "t")
-    assert isinstance(get_otp_sender(), FallbackOtpSender)
-    monkeypatch.setattr(s, "otp_fallback_sms", False)
-    assert isinstance(get_otp_sender(), WhatsAppOtpSender)
-    monkeypatch.setattr(s, "whatsapp_access_token", None)
-    with pytest.raises(RuntimeError):
-        get_otp_sender()
-
-
-def test_otp_request_tells_the_app_which_channel_was_used(client, monkeypatch):
-    class WaSender:
-        channel = "whatsapp"
-
-        def send(self, identifier, code):
-            return "whatsapp"
-
-    monkeypatch.setattr(auth_service, "get_otp_sender", lambda: WaSender())
-    r = client.post("/api/v1/auth/otp/request", json={"identifier": "9876543210"})
-    assert r.status_code == 200 and r.json()["channel"] == "whatsapp"
-
 
 # ---- AI consent ------------------------------------------------------------------------------------------
 

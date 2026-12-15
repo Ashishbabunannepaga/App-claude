@@ -164,7 +164,7 @@ Change a colour once in `app_colors.dart` and the whole app follows.
 |---|---|
 | **API** | The set of URLs the app calls on the backend (e.g. `POST /api/v1/policies/{id}/ask`). |
 | **JSON** | The text format the app and backend exchange. |
-| **OTP** | One-time password — the 6-digit login code sent by SMS. |
+| **OTP** | One-time password — the 6-digit login code sent on WhatsApp (or by email). |
 | **JWT / token** | A signed "pass" the app sends with each request to prove who you are. |
 | **Migration** | A script that changes the database structure safely (`alembic upgrade head` applies them). |
 | **OCR** | Reading text from a photo or scanned PDF. |

@@ -160,17 +160,19 @@ flutter pub get
 flutter run
 ```
 
-**Step 5. Sign in:** any 10-digit number starting with 6–9, tick the consent box, **Get OTP**. The 6-digit code is
-printed in the backend window (look for `DEV OTP for +91…`). With the demo data from section 5 the account is
-`9876543210`.
+**Step 5. Sign in:** any 10-digit number starting with 6–9, tick the consent box, **Get code on WhatsApp**. In
+development nothing is sent: the 6-digit code is printed in the backend window (look for `DEV OTP (whatsapp) for +91…`).
+**Use email instead** signs in with an email address the same way (`DEV OTP (email) for …`). With the demo data from
+section 5 the account is `9876543210`.
 
-**Real SMS with Firebase (optional):** to have Firebase send real codes to any number instead of printing them:
-1. Copy `mobile\firebase.example.json` to `mobile\firebase.json` and fill in the four values from Firebase console →
-   Project settings (project ID, project number, Android app ID) and the Android API key. `firebase.json` is git-ignored.
-2. Add `FIREBASE_PROJECT_ID=<project id>` to `backend\.env` so the backend accepts Firebase's proof of the number.
-3. Run `flutter run --dart-define-from-file=firebase.json`.
-Test numbers set in Firebase console (Authentication → Sign-in method → Phone → Phone numbers for testing) get their
-fixed code without an SMS, which is what to use on an emulator.
+**Real WhatsApp and email codes (optional):** set these in `backend\.env` (names and comments in `.env.example`):
+1. WhatsApp: `WHATSAPP_SENDER=meta`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_TEMPLATE_NAME` and
+   `WHATSAPP_TEMPLATE_LANGUAGE`. The template must be an approved **AUTHENTICATION** template with a **Copy code**
+   button (WhatsApp Manager → Message templates). Meta's free test number only delivers to up to 5 numbers you add
+   in the Meta app dashboard, so add your own phone there first.
+2. Email: `EMAIL_SENDER=smtp`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY` (`starttls` on 587, `ssl` on 465),
+   `SMTP_USERNAME`, `SMTP_PASSWORD`, `EMAIL_FROM`.
+Restart the backend after changing `.env`.
 
 **Hot reload:** while `flutter run` is running, save a file and press `r` in that window; the phone updates in about
 a second without losing your place. `R` restarts the app, `q` quits.
