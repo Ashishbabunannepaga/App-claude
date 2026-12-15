@@ -5,8 +5,8 @@ from app.core.config import get_settings
 from app.core.security import now_utc
 from app.schemas.auth import EmailLinkRequest, EmailLinkRequestOut, EmailLinkVerify
 from app.schemas.user import UserOut, UserUpdate
-from app.services.ai_consent import set_ai_consent
 from app.services import auth_service
+from app.services.ai_consent import set_ai_consent
 from app.services.audit import audit
 from app.services.auth_service import revoke_all
 from app.services.contact_consent import set_contact_consent
