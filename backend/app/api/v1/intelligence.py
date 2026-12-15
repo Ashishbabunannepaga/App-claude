@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app.api.deps import DB, CurrentUser
 from app.core.errors import AppError, NotFound
 from app.models import FamilyMember, Nominee, Policy, PolicyClause
-from app.schemas.policy import ClauseOut, CompareOut, InsightsOut, NomineeIn, NomineeOut
+from app.schemas.policy import ClauseOut, CompareOut, ConsolidatedOut, InsightsOut, NomineeIn, NomineeOut
 from app.services import insights as insights_service
 from app.services.compare import compare_policies
 from app.services.policy_service import get_owned_policy
@@ -93,6 +93,11 @@ def portfolio_insights(user: CurrentUser, db: DB) -> dict:
         "insights": insights_service.portfolio_insights(db, user.id),
         "disclaimer": insights_service.DISCLAIMER,
     }
+
+
+@router.get("/portfolio/consolidated", response_model=ConsolidatedOut)
+def portfolio_consolidated(user: CurrentUser, db: DB) -> dict:
+    return insights_service.consolidated(db, user.id)
 
 
 @router.get("/policies/compare", response_model=CompareOut)

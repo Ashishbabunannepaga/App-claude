@@ -1,5 +1,14 @@
+import '../../../core/strings.dart';
+
 double? _num(Object? v) => v == null ? null : double.tryParse(v.toString());
-DateTime? _date(Object? v) => v == null ? null : DateTime.parse(v as String);
+DateTime? _date(Object? v) => v == null ? null : DateTime.tryParse(v.toString());
+String? _text(Object? v) {
+  final t = v?.toString().trim();
+  return t == null || t.isEmpty ? null : t;
+}
+
+String _kind(Object? kind, Object? source) => kind == 'group' || (kind == null && source == 'gmc') ? 'group' : 'retail';
+int? _int(Object? v) => v == null ? null : (v is num ? v.toInt() : int.tryParse(v.toString()));
 
 class Policy {
   Policy({
@@ -22,12 +31,18 @@ class Policy {
     this.extractionConfidence,
     this.daysToExpiry,
     this.renewalStatus = 'pending',
+    this.kind = 'retail',
+    this.organisationName,
     this.members = const [],
     this.nominees = const [],
+    this.aiAnalysedAt,
   });
 
   final String id;
   final String? documentId;
+
+  /// When an AI model last read this policy; null = read with local rules only (AI was off).
+  final DateTime? aiAnalysedAt;
   final String policyType;
   final String? insurer;
   final String? planName;
@@ -49,10 +64,18 @@ class Policy {
 
   /// pending | renewed | not_renewing
   final String renewalStatus;
+
+  /// retail | group (employer GMC). Older servers omit it, so it defaults to retail.
+  final String kind;
+
+  /// Employer name for group policies.
+  final String? organisationName;
   final List<FamilyMember> members;
   final List<Nominee> nominees;
 
-  String get displayName => insurer ?? 'Untitled policy';
+  String get displayName => insurer ?? strings.untitledPolicy;
+
+  bool get isGroup => kind == 'group';
 
   factory Policy.fromJson(Map<String, dynamic> j) => Policy(
     id: j['id'] as String,
@@ -74,8 +97,11 @@ class Policy {
     status: j['status'] as String,
     daysToExpiry: j['days_to_expiry'] as int?,
     renewalStatus: j['renewal_status'] as String? ?? 'pending',
+    kind: _kind(j['policy_kind'] ?? j['kind'], j['source']),
+    organisationName: _text(j['organisation_name']),
     members: (j['members'] as List? ?? []).map((m) => FamilyMember.fromJson(m as Map<String, dynamic>)).toList(),
     nominees: (j['nominees'] as List? ?? []).map((m) => Nominee.fromJson(m as Map<String, dynamic>)).toList(),
+    aiAnalysedAt: _date(j['ai_analysed_at']),
   );
 }
 
@@ -190,15 +216,20 @@ class PolicyDocument {
   );
 
   String get errorText => switch (errorCode) {
-    'pdf_password_protected' => 'This PDF is password-protected. Please upload an unlocked copy.',
-    'pdf_too_many_pages' => 'This document has too many pages. Please upload only the policy schedule and wording.',
-    'pdf_unreadable' => 'We couldn\'t open this file. It may be damaged.',
-    'no_text_found' => 'We couldn\'t read any text. Try a clearer photo or the original PDF.',
-    'ocr_unavailable' =>
-      'Scanned documents can\'t be read right now. Please upload a digital PDF or enter details manually.',
-    'ai_unavailable' => 'Our reading service is busy. Please retry in a minute.',
-    _ => 'We couldn\'t process this document.',
+    'pdf_password_protected' => strings.errPdfPassword,
+    'pdf_too_many_pages' => strings.errPdfTooManyPages,
+    'pdf_unreadable' => strings.errPdfUnreadable,
+    'no_text_found' => strings.errNoText,
+    'ocr_unavailable' => strings.errOcrUnavailable,
+    'ai_unavailable' => strings.errAiUnavailable,
+    'not_a_policy' => strings.errNotAPolicy,
+    _ => strings.errProcessing,
   };
+
+  /// Failures the same file will always hit again: offer another file instead of a retry.
+  static const permanentErrors = {'pdf_password_protected', 'pdf_too_many_pages', 'pdf_unreadable', 'not_a_policy'};
+
+  bool get canRetry => status == 'failed' && !permanentErrors.contains(errorCode);
 }
 
 class Citation {
@@ -210,7 +241,7 @@ class Citation {
   factory Citation.fromJson(Map<String, dynamic> j) =>
       Citation(page: j['page'] as int?, section: j['section'] as String?, excerpt: j['excerpt'] as String);
 
-  String get label => [if (page != null) 'Page $page', if (section != null) section].join(' · ');
+  String get label => [if (page != null) strings.pageLabel('$page'), if (section != null) section].join(' · ');
 }
 
 class Answer {
@@ -472,4 +503,140 @@ class Comparison {
     rows: (j['rows'] as List).map((r) => CompareRow.fromJson(r as Map<String, dynamic>)).toList(),
     disclaimer: j['disclaimer'] as String,
   );
+}
+
+/// One row of GET /portfolio/consolidated: a retail or group (GMC) policy, trimmed to what the
+/// consolidated view needs. Every field except [id] is optional so a partial response still renders.
+class ConsolidatedPolicy {
+  ConsolidatedPolicy({
+    required this.id,
+    this.kind = 'retail',
+    this.policyType = 'health',
+    this.insurer,
+    this.planName,
+    this.organisationName,
+    this.sumInsured,
+    this.endDate,
+    this.daysToExpiry,
+    this.status = 'unknown',
+    this.roomRentLimit,
+    this.copayPct,
+    this.hasTopup,
+    this.verified = true,
+  });
+  final String id;
+
+  /// group | retail
+  final String kind;
+  final String policyType;
+  final String? insurer;
+  final String? planName;
+  final String? organisationName;
+  final double? sumInsured;
+  final DateTime? endDate;
+  final int? daysToExpiry;
+
+  /// active | expiring_soon | expired | unknown
+  final String status;
+  final String? roomRentLimit;
+  final double? copayPct;
+  final bool? hasTopup;
+  final bool verified;
+
+  bool get isGroup => kind == 'group';
+  String get displayName => insurer ?? strings.untitledPolicy;
+
+  factory ConsolidatedPolicy.fromJson(Map<String, dynamic> j) => ConsolidatedPolicy(
+    id: j['id'].toString(),
+    kind: _kind(j['kind'], null),
+    policyType: _text(j['policy_type']) ?? 'health',
+    insurer: _text(j['insurer']),
+    planName: _text(j['plan_name']),
+    organisationName: _text(j['organisation_name']),
+    sumInsured: _num(j['sum_insured']),
+    endDate: _date(j['end_date']),
+    daysToExpiry: _int(j['days_to_expiry']),
+    status: _text(j['status']) ?? 'unknown',
+    roomRentLimit: _text(j['room_rent_limit']),
+    copayPct: _num(j['copay_pct']),
+    hasTopup: j['has_topup'] as bool?,
+    verified: j['verified'] as bool? ?? true,
+  );
+}
+
+class ConsolidatedGap {
+  ConsolidatedGap({required this.id, required this.severity, required this.title, this.detail = '', this.policyId});
+  final String id;
+
+  /// high | medium | info
+  final String severity;
+  final String title;
+  final String detail;
+  final String? policyId;
+
+  factory ConsolidatedGap.fromJson(Map<String, dynamic> j) => ConsolidatedGap(
+    id: _text(j['id']) ?? '',
+    severity: _text(j['severity']) ?? 'info',
+    title: _text(j['title']) ?? '',
+    detail: _text(j['detail']) ?? '',
+    policyId: _text(j['policy_id']),
+  );
+}
+
+class ConsolidatedRenewal {
+  ConsolidatedRenewal({required this.policyId, this.endDate, this.daysToExpiry, this.kind = 'retail'});
+  final String policyId;
+  final DateTime? endDate;
+  final int? daysToExpiry;
+  final String kind;
+
+  factory ConsolidatedRenewal.fromJson(Map<String, dynamic> j) => ConsolidatedRenewal(
+    policyId: j['policy_id'].toString(),
+    endDate: _date(j['end_date']),
+    daysToExpiry: _int(j['days_to_expiry']),
+    kind: _kind(j['kind'], null),
+  );
+}
+
+class Consolidated {
+  Consolidated({
+    this.healthSumInsured = 0,
+    this.policyCount = 0,
+    this.groupCount = 0,
+    this.retailCount = 0,
+    this.policies = const [],
+    this.gaps = const [],
+    this.renewals = const [],
+    this.disclaimer = '',
+  });
+  final double healthSumInsured;
+  final int policyCount;
+  final int groupCount;
+  final int retailCount;
+  final List<ConsolidatedPolicy> policies;
+  final List<ConsolidatedGap> gaps;
+  final List<ConsolidatedRenewal> renewals;
+  final String disclaimer;
+
+  bool get hasGroup => groupCount > 0 || policies.any((p) => p.isGroup);
+  List<ConsolidatedPolicy> get groupPolicies => policies.where((p) => p.isGroup).toList();
+  List<ConsolidatedPolicy> get retailPolicies => policies.where((p) => !p.isGroup).toList();
+
+  factory Consolidated.fromJson(Map<String, dynamic> j) {
+    List<T> list<T>(Object? v, T Function(Map<String, dynamic>) f) =>
+        (v as List? ?? const []).whereType<Map>().map((e) => f(Map<String, dynamic>.from(e))).toList();
+    final totals = Map<String, dynamic>.from(j['totals'] as Map? ?? const {});
+    final policies = list(j['policies'], ConsolidatedPolicy.fromJson);
+    final groups = policies.where((p) => p.isGroup).length;
+    return Consolidated(
+      healthSumInsured: _num(totals['health_sum_insured']) ?? 0,
+      policyCount: _int(totals['policy_count']) ?? policies.length,
+      groupCount: _int(totals['group_count']) ?? groups,
+      retailCount: _int(totals['retail_count']) ?? policies.length - groups,
+      policies: policies,
+      gaps: list(j['gaps'], ConsolidatedGap.fromJson),
+      renewals: list(j['renewals'], ConsolidatedRenewal.fromJson),
+      disclaimer: _text(j['disclaimer']) ?? '',
+    );
+  }
 }

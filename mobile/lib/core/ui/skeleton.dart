@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../strings.dart';
 
 /// Shimmering placeholder block. Static when the system asks for reduced motion.
 class SkeletonBox extends StatefulWidget {
@@ -40,7 +41,7 @@ class _SkeletonBoxState extends State<SkeletonBox> with SingleTickerProviderStat
           gradient: LinearGradient(
             begin: Alignment(-1.5 + 3 * _c.value, 0),
             end: Alignment(-0.5 + 3 * _c.value, 0),
-            colors: const [Color(0xFFE6ECEA), Color(0xFFF4F7F6), Color(0xFFE6ECEA)],
+            colors: [AppColors.skeletonBase, AppColors.skeletonHighlight, AppColors.skeletonBase],
           ),
         ),
       ),
@@ -54,7 +55,7 @@ class PageSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Loading',
+    label: strings.loading,
     child: ListView(
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpacing.md),

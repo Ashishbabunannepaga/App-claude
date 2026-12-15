@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/locale.dart';
 import '../../app/theme/app_colors.dart';
 import '../../core/brand.dart';
 import '../../core/push/push_prompt.dart';
@@ -13,9 +14,12 @@ import '../account/data/account_repository.dart';
 import '../auth/data/auth_controller.dart';
 import '../coverage/coverage_data.dart';
 import '../coverage/coverage_widgets.dart';
+import '../group/group_widgets.dart';
 import '../insights/insights_screen.dart';
 import '../policy/data/models.dart';
 import '../policy/data/policy_repository.dart';
+import '../gmc/fetch_cover_card.dart';
+import '../gmc/gmc_repository.dart';
 import 'home_hero.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -37,6 +41,7 @@ class HomeScreen extends ConsumerWidget {
               invalidatePolicies(ref);
               ref.invalidate(unreadCountProvider);
               ref.invalidate(rewardsProvider);
+              ref.invalidate(coverStatusProvider);
             },
             child: AsyncValueView(
               value: summary,
@@ -53,25 +58,29 @@ class HomeScreen extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.md),
                     _ReviewBanner(count: s.pendingVerification),
                   ],
-                  const SectionHeader('What would you like to do?'),
+                  const FetchCoverCard(),
+                  SectionHeader(context.l10n.whatToDo),
                   const _Services(),
                   if (s.upcomingRenewals.isNotEmpty) ...[
-                    const SectionHeader('Coming up'),
+                    SectionHeader(context.l10n.comingUp),
                     SizedBox(
-                      height: 118,
+                      // Grows with the phone's font size so the card's text never clips.
+                      height: MediaQuery.textScalerOf(context).scale(128),
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
+                        padding: EdgeInsets.zero,
                         itemCount: s.upcomingRenewals.length,
                         separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
                         itemBuilder: (_, i) => _RenewalCard(item: s.upcomingRenewals[i]),
                       ),
                     ),
                   ],
+                  const GroupCoverSection(),
                   const _TopInsights(),
                   if (s.totalPolicies > 0) ...[
                     SectionHeader(
-                      'Your policies',
-                      action: TextButton(onPressed: () => context.go('/portfolio'), child: const Text('See all')),
+                      context.l10n.yourPolicies,
+                      action: TextButton(onPressed: () => context.go('/portfolio'), child: Text(context.l10n.seeAll)),
                     ),
                     ...?policies.value
                         ?.take(3)
@@ -117,7 +126,7 @@ class _Header extends ConsumerWidget {
               children: [
                 const CoinIcon(size: 26),
                 const SizedBox(width: 10),
-                Text('+${after - before} coins earned', style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(context.l10n.coinsEarned(after - before), style: const TextStyle(fontWeight: FontWeight.w800)),
               ],
             ),
           ),
@@ -137,7 +146,7 @@ class _Header extends ConsumerWidget {
             ),
             const SizedBox(width: AppSpacing.sm),
             Pressable(
-              semanticLabel: 'Coins: ${balance ?? 0}. Open rewards',
+              semanticLabel: context.l10n.coinsOpenRewards(balance ?? 0),
               onTap: () async {
                 await context.push('/rewards');
                 ref.invalidate(rewardsProvider);
@@ -154,7 +163,7 @@ class _Header extends ConsumerWidget {
                       children: [
                         Text(
                           '${balance ?? 0}',
-                          style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.goldText),
+                          style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.goldText),
                         ),
                         const SizedBox(width: 6),
                         const CoinIcon(size: 24),
@@ -166,7 +175,7 @@ class _Header extends ConsumerWidget {
             ),
             const SizedBox(width: AppSpacing.sm),
             Pressable(
-              semanticLabel: 'Notifications',
+              semanticLabel: context.l10n.notifications,
               onTap: () async {
                 await context.push('/notifications');
                 ref.invalidate(unreadCountProvider);
@@ -195,8 +204,11 @@ class _Header extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.md),
-        Text(name.isEmpty ? 'Hello there' : 'Hi $name', style: Theme.of(context).textTheme.headlineMedium),
-        const Text('Here\'s where your cover stands today.', style: TextStyle(color: AppColors.textSecondary)),
+        Text(
+          name.isEmpty ? context.l10n.helloThere : context.l10n.hiName(name),
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+        Text(context.l10n.homeSubtitle, style: TextStyle(color: AppColors.textSecondary)),
       ],
     );
   }
@@ -218,11 +230,11 @@ class _ReviewBanner extends StatelessWidget {
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(
-              '$count ${count == 1 ? 'policy needs' : 'policies need'} a quick check from you',
-              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.warningText),
+              context.l10n.policiesNeedCheck(count),
+              style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.warningText),
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, color: AppColors.warningText),
+          Icon(Icons.chevron_right_rounded, color: AppColors.warningText),
         ],
       ),
     ),
@@ -245,16 +257,17 @@ class _Services extends ConsumerWidget {
       context.push('/policy/$id$suffix');
     }
 
+    final t = context.l10n;
     final tiles = <Widget>[
       ServiceTile(
         icon: Icons.add_moderator_rounded,
-        label: 'Add policy',
+        label: t.addPolicy,
         color: AppColors.primary,
         onTap: () => context.push('/add'),
       ),
       ServiceTile(
         icon: Icons.fact_check_rounded,
-        label: 'Coverage report',
+        label: t.coverageReport,
         color: AppColors.motor,
         onTap: () async {
           final id = await pickPolicy(context, ref);
@@ -264,49 +277,61 @@ class _Services extends ConsumerWidget {
       ),
       ServiceTile(
         icon: Icons.auto_awesome_rounded,
-        label: 'Ask AI',
+        label: t.askAi,
         color: AppColors.life,
         onTap: () => withPolicy('/ask', empty: 'Add a policy first, then you can ask questions about it.'),
       ),
       ServiceTile(
         icon: Icons.support_agent_rounded,
-        label: 'Claim help',
+        label: t.claimHelp,
         color: AppColors.warning,
         onTap: () => context.go('/explore'),
       ),
       ServiceTile(
         icon: Icons.family_restroom_rounded,
-        label: 'Family',
+        label: t.family,
         color: AppColors.health,
         onTap: () => context.push('/family'),
       ),
       ServiceTile(
         icon: Icons.groups_rounded,
-        label: 'Nominees',
+        label: t.nominees,
         color: AppColors.primaryDark,
         onTap: () => withPolicy('/nominees', empty: 'Add a policy first to record its nominees.'),
       ),
       ServiceTile(
         icon: Icons.compare_arrows_rounded,
-        label: 'Compare',
+        label: t.compare,
         color: AppColors.motor,
         onTap: () => context.push('/compare'),
       ),
       ServiceTile(
         icon: Icons.emergency_rounded,
-        label: 'Emergency card',
+        label: t.emergencyCard,
         color: AppColors.error,
         onTap: () => context.push('/emergency'),
       ),
     ];
-    return GridView.count(
-      crossAxisCount: 4,
-      mainAxisSpacing: AppSpacing.md,
-      crossAxisSpacing: AppSpacing.sm,
-      childAspectRatio: 0.78,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      children: tiles,
+    // Rows of four that size to their content. A GridView forces a fixed cell height, which clipped
+    // two-line labels on 360 dp phones and at large font sizes; as a nested scroll view it also added the
+    // floating nav bar's inset (~100 dp) as a blank gap under the tiles.
+    const perRow = 4;
+    return Column(
+      children: [
+        for (var i = 0; i < tiles.length; i += perRow)
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : AppSpacing.md),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var j = i; j < i + perRow; j++) ...[
+                  if (j > i) const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: j < tiles.length ? tiles[j] : const SizedBox()),
+                ],
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
@@ -358,8 +383,10 @@ class _RenewalCard extends StatelessWidget {
               ),
             ),
             Text(
-              'days left · ends ${formatShortDate(item.endDate)}',
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              context.l10n.daysLeftEnds(formatShortDate(item.endDate)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
             ),
           ],
         ),
@@ -377,25 +404,22 @@ class _EarnStrip extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFFFFE9B0), AppColors.goldTint]),
+        gradient: LinearGradient(colors: [AppColors.goldGlow, AppColors.goldTint]),
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
       ),
-      child: const Row(
+      child: Row(
         children: [
-          CoinIcon(size: 44),
-          SizedBox(width: AppSpacing.md),
+          const CoinIcon(size: 44),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Earn coins for staying organised',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.ink),
+                  context.l10n.earnCoinsOrganised,
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.textPrimary),
                 ),
-                Text(
-                  'Add policies, nominees and family members.',
-                  style: TextStyle(color: AppColors.goldText, fontSize: 13),
-                ),
+                Text(context.l10n.addPoliciesNominees, style: TextStyle(color: AppColors.goldText, fontSize: 13)),
               ],
             ),
           ),
@@ -418,10 +442,10 @@ class _TopInsights extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(
-          'Worth a look',
+          context.l10n.worthALook,
           action: TextButton(
             onPressed: () => context.push('/insights'),
-            child: Text(items.length > 3 ? 'All ${items.length}' : 'Details'),
+            child: Text(items.length > 3 ? context.l10n.allCount(items.length) : context.l10n.details),
           ),
         ),
         for (final i in items.take(3)) InsightTile(i),

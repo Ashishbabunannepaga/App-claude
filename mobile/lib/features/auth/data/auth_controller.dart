@@ -37,14 +37,25 @@ class AuthController extends Notifier<AuthState> {
 
   Future<OtpChallenge> requestOtp(String identifier) => _repo.requestOtp(identifier);
 
-  Future<void> verifyOtp(String identifier, String code, {required bool consent}) async {
-    final user = await _repo.verifyOtp(identifier, code, consent: consent);
+  Future<void> verifyOtp(String identifier, String code, {required bool consent, bool contactConsent = false}) async {
+    final user = await _repo.verifyOtp(identifier, code, consent: consent, contactConsent: contactConsent);
     state = AuthState(AuthStatus.signedIn, user);
   }
 
   Future<void> updateProfile(Map<String, dynamic> changes) async {
     final user = await _repo.updateProfile(changes);
     state = AuthState(AuthStatus.signedIn, user);
+  }
+
+  /// Re-reads the profile (e.g. when the app comes back to the foreground). Errors keep the current state.
+  Future<void> refreshUser() async {
+    if (state.status != AuthStatus.signedIn) return;
+    try {
+      final user = await _repo.currentUser();
+      if (user != null) state = AuthState(AuthStatus.signedIn, user);
+    } on ApiException {
+      // Offline or a blip: keep what we have.
+    }
   }
 
   Future<void> logout() async {

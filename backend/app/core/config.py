@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from cryptography.fernet import Fernet
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -25,19 +26,53 @@ class Settings(BaseSettings):
     # Auth
     jwt_secret: str = "dev-only-insecure-secret-change-me"
     otp_hmac_secret: str = "dev-only-insecure-otp-secret"
+    # PII at rest (group/GMC member phone, email, UHID). Fernet key (urlsafe base64) + HMAC key for matching.
+    # Dev defaults are public on purpose and are refused in production. Rotating the Fernet key needs a re-encrypt.
+    pii_encryption_key: str = "dev-only-insecure-pii-key-AAAAAAAAAAAAAAAAA="
+    pii_hmac_key: str = "dev-only-insecure-pii-hmac-key"
     access_token_ttl_minutes: int = 15
     refresh_token_ttl_days: int = 30
     otp_ttl_seconds: int = 300
     otp_max_attempts: int = 5
     otp_resend_cooldown_seconds: int = 30
     otp_max_requests_per_hour: int = 5
-    otp_sender: Literal["console", "msg91"] = "console"
+    # How the login code reaches the user. "whatsapp" (Meta WhatsApp Cloud API, authentication template) is the
+    # cheapest per code in India; "msg91" is DLT SMS. With both configured, otp_fallback_sms sends by SMS when
+    # WhatsApp fails (number not on WhatsApp, template paused, API down).
+    otp_sender: Literal["console", "msg91", "whatsapp"] = "console"
     msg91_auth_key: str | None = None
     msg91_template_id: str | None = None
+    whatsapp_access_token: str | None = None  # system-user token from Meta Business Manager (secrets manager)
+    whatsapp_phone_number_id: str | None = None
+    whatsapp_otp_template: str = "capitup_login_otp"  # an approved AUTHENTICATION template with a copy-code button
+    whatsapp_template_language: str = "en"
+    whatsapp_api_version: str = "v21.0"
+    otp_fallback_sms: bool = True
     # Store-review demo login. Set ONLY via environment in the review environment.
     review_login_identifier: str | None = None
     review_login_code: str | None = None
+    # Firebase phone sign-in: the Firebase project ID whose ID tokens we accept. Unset = disabled.
+    firebase_project_id: str | None = None
     privacy_policy_version: str = "2026-10-01"
+    # Version of the optional "CapitUp may contact me" text the user agreed to.
+    contact_consent_version: str = "2026-11-10"
+    # Version of the optional "let CapitUp AI read my policies" consent. Without it, nothing of the user's is ever
+    # sent to an AI or embedding provider: uploads get a basic on-server reading and Ask AI stays off.
+    ai_consent_version: str = "2026-12-08"
+
+    # "Find your company cover": an employee claims their GMC by company + employee ID + date of birth.
+    # Failures are counted in the database (not in memory), so a restart or a second replica doesn't reset them.
+    gmc_claim_max_failures_per_user: int = 5
+    gmc_claim_max_failures_per_member: int = 10  # across all accounts: stops guessing one colleague's birthday
+    gmc_claim_lock_hours: int = 24
+    # when_available: if the roster holds a mobile number for the employee, it must equal the OTP-verified number
+    # of the account claiming the cover (employee ID and birthday are known to colleagues and HR). off: ID + DOB only.
+    gmc_claim_phone_check: Literal["off", "when_available"] = "when_available"
+
+    # "Coming soon" features: off until the partner approvals they need exist (docs/ROADMAP-COMING-SOON.md).
+    feature_gmail_import: bool = False  # needs Google OAuth restricted-scope verification + CASA security assessment
+    feature_digilocker: bool = False  # needs DigiLocker requester registration (API Setu) + agreement
+    feature_email_forward_import: bool = False  # needs an inbound mail domain (e.g. Cloudflare Email Routing)
 
     # Storage
     storage_backend: Literal["local", "s3"] = "local"
@@ -46,18 +81,26 @@ class Settings(BaseSettings):
     s3_endpoint_url: str | None = None  # set for Cloudflare R2
     s3_region: str = "ap-south-1"
     signed_url_ttl_seconds: int = 300
-    max_upload_bytes: int = 20 * 1024 * 1024
-    max_pdf_pages: int = 60
+    # Group (GMC) policies run to 100+ pages of wording. The AI reads at most ~60k characters of it, schedule pages
+    # first (app/ai/guardrails.fit_pages), so long text PDFs are accepted. Scanned pages cost one OCR call each,
+    # so only the first max_ocr_pages of a scanned PDF are read; the schedule is almost always at the front.
+    max_upload_bytes: int = 40 * 1024 * 1024
+    max_pdf_pages: int = 200
+    max_ocr_pages: int = 30
 
     # AI
     ai_provider: Literal["claude", "openai", "gemini", "mock"] = "mock"
     anthropic_api_key: str | None = None
     claude_model: str = "claude-sonnet-5-5"
     openai_api_key: str | None = None
-    openai_model: str = "gpt-4.1-mini"
+    openai_model: str = "gpt-4.1-mini"  # OpenAI shuts it down on 14 Jan 2027; replacement: gpt-6-luna
+    # Reasoning models (gpt-5*, gpt-6*, o-series) think before answering. Effort none|low|medium|high; unset = "low"
+    # for those models (reading a policy is careful copying, not deep reasoning), ignored for other models.
+    openai_reasoning_effort: Literal["none", "low", "medium", "high"] | None = None
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-2.5-flash"
-    embedding_provider: Literal["openai", "local", "hashing"] = "hashing"
+    gemini_embedding_model: str = "gemini-embedding-001"
+    embedding_provider: Literal["openai", "gemini", "local", "hashing"] = "hashing"
     # Self-hosted, multilingual (100+ languages incl. Hindi). Output is zero-padded to embedding_dim.
     local_embedding_model: str = "BAAI/bge-m3"
     openai_embedding_model: str = "text-embedding-3-small"
@@ -69,31 +112,69 @@ class Settings(BaseSettings):
     push_sender: Literal["log", "fcm"] = "log"
     fcm_project_id: str | None = None
     fcm_service_account_json: str | None = None  # JSON contents, injected from the secrets manager
+    # Or a path to the downloaded key file (local testing). Never commit the file; it is git-ignored.
+    fcm_service_account_file: str | None = None
     renewal_reminder_days: list[int] = [90, 60, 30, 15, 7, 1]
 
     # Rate limiting: "memory" (single process) or "redis" (shared across replicas)
     rate_limit_backend: Literal["memory", "redis"] = "memory"
 
+    # Error tracking (Sentry). Unset = off. No personal data is sent (app/core/observability.py).
+    sentry_dsn: str | None = None
+    sentry_traces_sample_rate: float = 0.0
+
     # Admin API (read-mostly ops view). Unset = admin disabled.
     admin_api_token: str | None = None
 
+    # Group cover: a room-rent cap below this INR/day is flagged as a gap in /portfolio/consolidated.
+    room_rent_low_threshold: float = 5000
+
+    # Leads feed for CapitUp's LMS: only users who opted in to be contacted. Unset = feed disabled.
+    leads_api_token: str | None = None
+
     # OCR
-    ocr_provider: Literal["tesseract", "paddle", "none"] = "tesseract"
+    ocr_provider: Literal["tesseract", "paddle", "gemini", "openai", "none"] = (
+        "tesseract"  # when Tesseract is missing, falls back to a vision model (Gemini or OpenAI) if a key is set
+    )
     ocr_languages: str = "eng+hin"  # tesseract language packs; PaddleOCR uses ocr_paddle_lang
     ocr_paddle_lang: str = "en"
 
     @model_validator(mode="after")
     def _guard_production(self) -> "Settings":
+        if self.env not in ("development", "test", "production"):
+            # Staging holds real employee data too: the public dev PII keys are never acceptable there.
+            problems = []
+            if self.pii_encryption_key.startswith("dev-only"):
+                problems.append("PII_ENCRYPTION_KEY must be set")
+            if self.pii_hmac_key.startswith("dev-only"):
+                problems.append("PII_HMAC_KEY must be set")
+            if problems:
+                raise ValueError("; ".join(problems))
         if self.env == "production":
             problems = []
             if self.jwt_secret.startswith("dev-only") or len(self.jwt_secret) < 32:
                 problems.append("JWT_SECRET must be a strong secret")
             if self.otp_hmac_secret.startswith("dev-only"):
                 problems.append("OTP_HMAC_SECRET must be set")
+            if len({self.jwt_secret, self.pii_hmac_key, self.pii_encryption_key}) < 3:
+                problems.append("JWT_SECRET, PII_HMAC_KEY and PII_ENCRYPTION_KEY must all be different")
+            if self.pii_encryption_key.startswith("dev-only"):
+                problems.append("PII_ENCRYPTION_KEY must be set")
+            else:
+                try:
+                    Fernet(self.pii_encryption_key.encode())
+                except ValueError:
+                    problems.append("PII_ENCRYPTION_KEY must be a valid Fernet key")
+            if self.pii_hmac_key.startswith("dev-only") or len(self.pii_hmac_key) < 32:
+                problems.append("PII_HMAC_KEY must be a strong secret (32+ characters)")
             if self.ai_provider == "mock" or self.embedding_provider == "hashing":
                 problems.append("MOCK AI/embedding providers are not allowed in production")
             if self.otp_sender == "console":
                 problems.append("console OTP sender is not allowed in production")
+            if self.otp_sender == "whatsapp" and not (self.whatsapp_access_token and self.whatsapp_phone_number_id):
+                problems.append(
+                    "WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID are required for OTP_SENDER=whatsapp"
+                )
             if self.storage_backend == "local":
                 problems.append("local storage is not allowed in production")
             if self.push_sender == "log":

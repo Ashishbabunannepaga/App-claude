@@ -19,6 +19,8 @@ from app.core.security import (
 )
 from app.models import OtpChallenge, RefreshToken, User
 from app.services.audit import audit
+from app.services.contact_consent import set_contact_consent
+from app.services.gmc import link_user_at_login
 from app.services.otp_sender import get_otp_sender
 
 _E164 = re.compile(r"^\+[1-9]\d{7,14}$")
@@ -46,7 +48,8 @@ def _is_review_login(identifier: str) -> bool:
     return bool(s.review_login_identifier and s.review_login_code and identifier == s.review_login_identifier)
 
 
-def request_otp(db: Session, raw_identifier: str, ip: str | None) -> OtpChallenge:
+def request_otp(db: Session, raw_identifier: str, ip: str | None) -> tuple[OtpChallenge, str]:
+    """Create a challenge and send the code. Returns the challenge and the channel the code went out on."""
     s = get_settings()
     identifier = normalise_identifier(raw_identifier)
     limiter.hit(f"otp:ip:{ip}", limit=20, window_seconds=3600)
@@ -66,12 +69,15 @@ def request_otp(db: Session, raw_identifier: str, ip: str | None) -> OtpChalleng
     )
     db.add(challenge)
     db.commit()
+    channel = "sms"
     if not _is_review_login(identifier):
-        get_otp_sender().send(identifier, code)
-    return challenge
+        channel = get_otp_sender().send(identifier, code) or "sms"
+    return challenge, channel
 
 
-def verify_otp(db: Session, raw_identifier: str, code: str, consent: bool, ip: str | None) -> tuple[User, bool]:
+def verify_otp(
+    db: Session, raw_identifier: str, code: str, consent: bool, ip: str | None, contact_consent: bool = False
+) -> tuple[User, bool]:
     s = get_settings()
     identifier = normalise_identifier(raw_identifier)
     limiter.hit(f"otp-verify:ip:{ip}", limit=60, window_seconds=3600)
@@ -90,6 +96,18 @@ def verify_otp(db: Session, raw_identifier: str, code: str, consent: bool, ip: s
         raise invalid
     challenge.consumed_at = now_utc()
 
+    return sign_in(db, identifier, consent, ip, contact_consent=contact_consent)
+
+
+def sign_in(
+    db: Session, identifier: str, consent: bool, ip: str | None, *, contact_consent: bool = False, method: str = "otp"
+) -> tuple[User, bool]:
+    """The user for a verified phone number or email, creating the profile on first sign-in.
+
+    Shared by our own OTP and by Firebase phone login, so both apply the same consent rules.
+    Commits (or rolls back when consent is missing).
+    """
+    s = get_settings()
     field = User.email if "@" in identifier else User.phone
     user = db.scalar(select(User).where(field == identifier))
     is_new = user is None
@@ -104,10 +122,13 @@ def verify_otp(db: Session, raw_identifier: str, code: str, consent: bool, ip: s
             user.phone = identifier
         db.add(user)
         db.flush()
+        if contact_consent:
+            set_contact_consent(db, user, True, ip=ip, source="signup")
     elif user.deletion_requested_at is not None:
         user.deletion_requested_at = None  # logging in during the grace period cancels deletion
         audit(db, "account_deletion_cancelled", user.id, ip=ip)
-    audit(db, "login", user.id, ip=ip, new_user=is_new)
+    link_user_at_login(db, user, identifier)  # employee who signs up after their employer's import
+    audit(db, "login", user.id, ip=ip, new_user=is_new, method=method)
     db.commit()
     return user, is_new
 

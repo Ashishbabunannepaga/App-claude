@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/locale.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/brand.dart';
 import '../../../core/config/env.dart';
@@ -21,6 +22,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _phone = TextEditingController();
   bool _consent = false;
+  bool _contactConsent = false;
   bool _loading = false;
   String? _error;
 
@@ -40,7 +42,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     try {
       final challenge = await ref.read(authControllerProvider.notifier).requestOtp(_phone.text);
       if (!mounted) return;
-      context.push('/otp', extra: OtpArgs(challenge.identifier, _consent, challenge.resendAfter));
+      context.push(
+        '/otp',
+        extra: OtpArgs(
+          challenge.identifier,
+          _consent,
+          challenge.resendAfter,
+          contactConsent: _contactConsent,
+          channel: challenge.channel,
+        ),
+      );
     } on ApiException catch (e) {
       setState(() => _error = e.message);
     } finally {
@@ -59,12 +70,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             const SizedBox(height: AppSpacing.xl),
             const Align(alignment: Alignment.centerLeft, child: BrandLogo(height: 64)),
             const SizedBox(height: AppSpacing.lg),
-            Text('All your insurance.\nOne place. Clearly explained.', style: theme.textTheme.headlineMedium),
+            Text(context.l10n.loginHeadline, style: theme.textTheme.headlineMedium),
             const SizedBox(height: AppSpacing.sm),
-            const Text(
-              'Add your policies, understand what you\'re covered for, and never miss a renewal.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 16),
-            ),
+            Text(context.l10n.loginSubhead, style: TextStyle(color: AppColors.textSecondary, fontSize: 16)),
             const SizedBox(height: AppSpacing.xl),
             TextField(
               controller: _phone,
@@ -74,7 +82,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               autofillHints: const [AutofillHints.telephoneNumberNational],
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                labelText: 'Mobile number',
+                labelText: context.l10n.mobileNumber,
                 prefixText: '+91  ',
                 counterText: '',
                 errorText: _error,
@@ -91,18 +99,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       padding: const EdgeInsets.only(top: 12),
                       child: Text.rich(
                         TextSpan(
-                          style: const TextStyle(color: AppColors.textSecondary),
+                          style: TextStyle(color: AppColors.textSecondary),
                           children: [
-                            const TextSpan(text: 'I agree to the '),
-                            _link('Privacy Policy', Env.privacyPolicyUrl),
-                            const TextSpan(text: ' and '),
-                            _link('Terms', Env.termsUrl),
-                            const TextSpan(
-                              text: ', and consent to my policy documents being processed to provide this service.',
-                            ),
+                            TextSpan(text: context.l10n.consentStart),
+                            _link(context.l10n.privacyPolicy, Env.privacyPolicyUrl),
+                            TextSpan(text: context.l10n.consentAnd),
+                            _link(context.l10n.terms, Env.termsUrl),
+                            TextSpan(text: context.l10n.consentEnd),
                           ],
                         ),
                       ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Optional and separate from the terms above: the user can sign up without it
+            // and change it later in Profile > Notifications & privacy.
+            MergeSemantics(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Checkbox(
+                    key: const Key('contact-consent'),
+                    value: _contactConsent,
+                    onChanged: (v) => setState(() => _contactConsent = v ?? false),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(context.l10n.contactConsentLabel, style: TextStyle(color: AppColors.textSecondary)),
                     ),
                   ),
                 ],
@@ -113,7 +139,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               onPressed: _valid && _consent && !_loading ? _submit : null,
               child: _loading
                   ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Get OTP'),
+                  : Text(context.l10n.getOtp),
             ),
           ],
         ),
@@ -123,14 +149,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   TextSpan _link(String text, String url) => TextSpan(
     text: text,
-    style: const TextStyle(color: AppColors.secondary, fontWeight: FontWeight.w600),
+    style: TextStyle(color: AppColors.secondary, fontWeight: FontWeight.w600),
     recognizer: TapGestureRecognizer()..onTap = () => launchUrl(Uri.parse(url)),
   );
 }
 
 class OtpArgs {
-  OtpArgs(this.identifier, this.consent, this.resendAfter);
+  OtpArgs(this.identifier, this.consent, this.resendAfter, {this.contactConsent = false, this.channel = 'sms'});
   final String identifier;
+
+  /// "whatsapp" when the code went out on WhatsApp, so the screen can say where to look.
+  final String channel;
   final bool consent;
+  final bool contactConsent;
   final int resendAfter;
 }
