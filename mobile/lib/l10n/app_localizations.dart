@@ -488,6 +488,12 @@ abstract class AppLocalizations {
   /// **'Family'**
   String get family;
 
+  /// No description provided for @familyMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Family members'**
+  String get familyMembers;
+
   /// No description provided for @nominees.
   ///
   /// In en, this message translates to:
