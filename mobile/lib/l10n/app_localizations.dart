@@ -1058,6 +1058,12 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get delete;
 
+  /// No description provided for @holdToConfirmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold the button to confirm.'**
+  String get holdToConfirmHint;
+
   /// No description provided for @editDetails.
   ///
   /// In en, this message translates to:

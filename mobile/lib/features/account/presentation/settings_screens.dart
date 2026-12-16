@@ -7,6 +7,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/appearance.dart';
 import '../../../core/locale.dart';
+import '../../../core/motion/widgets/hold_to_confirm_button.dart';
+import '../../../core/motion/widgets/progress_button.dart';
+import '../../../core/motion/widgets/squash_switch.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/brand.dart';
 import '../../../core/config/env.dart';
@@ -171,13 +174,13 @@ class NotificationSettingsScreen extends ConsumerWidget {
           Card(
             child: Column(
               children: [
-                SwitchListTile(
+                MotionSwitchTile(
                   value: user?.notifyRenewals ?? true,
                   onChanged: (v) => update('notify_renewals', v),
                   title: Text(context.l10n.renewalReminders),
                   subtitle: Text(context.l10n.renewalRemindersHelp),
                 ),
-                SwitchListTile(
+                MotionSwitchTile(
                   value: user?.notifyProcessing ?? true,
                   onChanged: (v) => update('notify_processing', v),
                   title: Text(context.l10n.policyUpdates),
@@ -190,7 +193,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
           Text(context.l10n.notificationsPromise, style: TextStyle(color: AppColors.textSecondary)),
           const SizedBox(height: AppSpacing.md),
           Card(
-            child: SwitchListTile(
+            child: MotionSwitchTile(
               key: const Key('contact-consent-switch'),
               value: user?.contactConsent ?? false,
               onChanged: (v) => update('contact_consent', v),
@@ -288,7 +291,8 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(hintText: context.l10n.howCanWeHelp),
         ),
-        FilledButton(
+        ProgressButton(
+          busy: _sending,
           onPressed: _message.text.trim().length < 5 || _sending ? null : _send,
           child: Text(context.l10n.send),
         ),
@@ -328,13 +332,14 @@ class PrivacyScreen extends ConsumerWidget {
       context: context,
       builder: (c) => AlertDialog(
         title: Text(context.l10n.deleteAccountQ),
-        content: Text(context.l10n.deleteAccountBody),
+        content: HoldToConfirmDialogBody(message: context.l10n.deleteAccountBody, hint: context.l10n.holdToConfirmHint),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(context.l10n.cancel)),
-          TextButton(
-            onPressed: () => Navigator.pop(c, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: Text(context.l10n.deleteAccount),
+          HoldToConfirmButton(
+            key: const Key('delete-account-confirm'),
+            label: context.l10n.deleteAccount,
+            color: AppColors.errorText,
+            onConfirmed: () => Navigator.pop(c, true),
           ),
         ],
       ),
@@ -403,7 +408,7 @@ class AppLockTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (kIsWeb) return const SizedBox.shrink();
     final lock = ref.watch(appLockProvider);
-    return SwitchListTile(
+    return MotionSwitchTile(
       secondary: Icon(Icons.lock_outline_rounded, color: AppColors.textSecondary),
       title: Text(context.l10n.appLock),
       subtitle: Text(context.l10n.appLockHelp),

@@ -525,6 +525,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get delete => 'डिलीट करें';
 
   @override
+  String get holdToConfirmHint => 'पुष्टि करने के लिए बटन को दबाकर रखें।';
+
+  @override
   String get editDetails => 'जानकारी बदलें';
 
   @override
