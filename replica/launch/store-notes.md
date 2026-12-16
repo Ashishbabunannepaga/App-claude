@@ -42,7 +42,8 @@ Answers for the app as built. Re-check if you add analytics or ads.
 
 - Processors acting for you (Google Gemini, host, storage, Meta WhatsApp and the email provider for sign-in codes, Firebase) count as **service providers**, not "sharing", under Play's definitions.
 - **Encrypted in transit**: Yes (HTTPS only; a production build refuses http://).
-- **Users can request deletion**: Yes, in the app (Profile > Privacy > Delete account) and by email.
+- **Users can request deletion**: Yes, in the app (Profile > Privacy > Delete account), and on the web without the app.
+- **Delete account URL** (Data safety > Data deletion): `https://<api-domain>/delete-account`. The person enters their number or email, gets a one-time code, and the account closes at once and is erased 7 days later. Open it on the production server before you submit.
 
 ## Review access (Play: App access > All or some functionality is restricted)
 
