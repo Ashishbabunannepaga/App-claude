@@ -294,7 +294,7 @@ def cover_analysis(db: Session, user: User, policy_id: uuid.UUID) -> dict:
             "Co-payment",
             None
             if policy.copay_pct is None
-            else ("None" if policy.copay_pct == 0 else f"{policy.copay_pct:g}% of each claim is paid by you"),
+            else ("None" if policy.copay_pct == 0 else f"{float(policy.copay_pct):g}% of each claim is paid by you"),
         ),
         (
             "First 30 days",

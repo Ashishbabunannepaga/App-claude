@@ -269,7 +269,7 @@ def _consolidated_gaps(live_health: list[Policy], total_si: Decimal) -> list[Ins
                     f"gap:high-copay:{p.id}",
                     "info",
                     "gap",
-                    f"{p.copay_pct:g}% co-payment · {p.insurer or 'health policy'}",
+                    f"{float(p.copay_pct):g}% co-payment · {p.insurer or 'health policy'}",
                     "You pay this share of each admissible claim yourself.",
                     "View policy",
                     f"/policy/{p.id}",
