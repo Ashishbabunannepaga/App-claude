@@ -32,6 +32,10 @@ Future<void> _pump(
   List overrides = const [],
   Locale locale = const Locale('en'),
 }) async {
+  // A phone-sized screen (the default test surface is a short 800x600).
+  tester.view.physicalSize = const Size(412, 915);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(

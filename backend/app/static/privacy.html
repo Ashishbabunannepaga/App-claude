@@ -9,7 +9,8 @@ Personal Data Protection Act, 2023 and the IT Rules before launch.</p>
 
 <h2>What we collect</h2>
 <ul>
-<li>Your mobile number (to sign you in), and the name, date of birth and city you choose to add.</li>
+<li>Your mobile number or email address (to sign you in; you can add an email as a second way in), and the name, date
+of birth and city you choose to add.</li>
 <li>Insurance documents you upload, and the details we read from them (insurer, policy number, dates, cover, premium,
 nominees and family members you add).</li>
 <li>Questions you ask about your policies, and the answers.</li>
@@ -33,7 +34,8 @@ you. We never share your documents with insurers or outside agents.</p>
 <tr><td>Google (Gemini API)</td><td>Reading policy documents, summaries and answers. [Keep only if used; confirm paid-tier terms: inputs not used for training.]</td></tr>
 <tr><td>[Hosting provider, region]</td><td>Servers and database</td></tr>
 <tr><td>[Storage provider, e.g. Cloudflare R2 / AWS S3, region]</td><td>Encrypted document storage</td></tr>
-<tr><td>Google Firebase Authentication</td><td>Sending sign-in codes by SMS to your mobile number</td></tr>
+<tr><td>Meta (WhatsApp Business Platform)</td><td>Sending your sign-in code to your mobile number on WhatsApp</td></tr>
+<tr><td>[Email provider]</td><td>Sending your sign-in code by email, if you sign in with email</td></tr>
 <tr><td>Google Firebase Cloud Messaging</td><td>Push notifications</td></tr>
 </table>
 <p>We send each service only what its task needs, over encrypted (HTTPS) connections. Our keys for these services stay
@@ -41,7 +43,9 @@ on our servers and are never inside the app.</p>
 
 <h2>How long we keep it</h2>
 <p>While your account is open. When you delete your account in the app (Profile &gt; Privacy &gt; Delete account), it is
-disabled at once and all documents and data are erased after [30] days.</p>
+disabled at once and all documents and data are erased after 7 days. Signing in again within those 7 days cancels the
+deletion. A short security record of the request (no documents or contact details) is kept, and if your employer added
+you, their staff list keeps your name and employee ID.</p>
 
 <h2>Your rights</h2>
 <p>You can see, correct, download or erase your data from the app, withdraw consent at any time, and nominate someone to

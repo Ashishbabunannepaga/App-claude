@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -73,10 +74,14 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           decoration: InputDecoration(labelText: context.l10n.fullName),
         ),
         const SizedBox(height: AppSpacing.md),
-        InputDecorator(
-          decoration: InputDecoration(labelText: context.l10n.mobileNumber, enabled: false),
-          child: Text(_user.phone ?? _user.email ?? ''),
-        ),
+        if (_user.phone != null) ...[
+          InputDecorator(
+            decoration: InputDecoration(labelText: context.l10n.mobileNumber, enabled: false),
+            child: Text(_user.phone!),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        const _LoginEmailField(),
         const SizedBox(height: AppSpacing.md),
         OutlinedButton.icon(
           icon: const Icon(Icons.cake_outlined),
@@ -114,6 +119,34 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       ],
     ),
   );
+}
+
+/// The verified email on the account: the login fallback when WhatsApp isn't available.
+class _LoginEmailField extends ConsumerWidget {
+  const _LoginEmailField();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final email = ref.watch(authControllerProvider).user?.email;
+    return InputDecorator(
+      decoration: InputDecoration(labelText: context.l10n.loginEmail),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              email ?? context.l10n.noLoginEmail,
+              style: email == null ? TextStyle(color: AppColors.textSecondary) : null,
+            ),
+          ),
+          TextButton(
+            key: const Key('login-email-edit'),
+            onPressed: () => context.push('/settings/email'),
+            child: Text(email == null ? context.l10n.addEmail : context.l10n.changeEmail),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class NotificationSettingsScreen extends ConsumerWidget {

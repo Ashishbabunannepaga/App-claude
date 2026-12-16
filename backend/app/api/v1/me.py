@@ -1,8 +1,11 @@
 from fastapi import APIRouter, Request
 
 from app.api.deps import DB, CurrentUser, client_ip
+from app.core.config import get_settings
 from app.core.security import now_utc
+from app.schemas.auth import EmailLinkRequest, EmailLinkRequestOut, EmailLinkVerify
 from app.schemas.user import UserOut, UserUpdate
+from app.services import auth_service
 from app.services.ai_consent import set_ai_consent
 from app.services.audit import audit
 from app.services.auth_service import revoke_all
@@ -31,6 +34,19 @@ def update_me(body: UserUpdate, user: CurrentUser, db: DB, request: Request) -> 
         setattr(user, field, value)
     db.commit()
     return UserOut.model_validate(user)
+
+
+@router.post("/email/request", response_model=EmailLinkRequestOut)
+def request_email_link(body: EmailLinkRequest, user: CurrentUser, db: DB, request: Request) -> EmailLinkRequestOut:
+    """Email a code to an address the user wants on their account, so they can also sign in with it."""
+    email = auth_service.request_email_link(db, user, body.email, client_ip(request))
+    s = get_settings()
+    return EmailLinkRequestOut(email=email, expires_in=s.otp_ttl_seconds, resend_after=s.otp_resend_cooldown_seconds)
+
+
+@router.post("/email/verify", response_model=UserOut)
+def verify_email_link(body: EmailLinkVerify, user: CurrentUser, db: DB, request: Request) -> UserOut:
+    return UserOut.model_validate(auth_service.verify_email_link(db, user, body.email, body.code, client_ip(request)))
 
 
 @router.delete("", status_code=202)

@@ -73,6 +73,69 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileNumber => 'Mobile number';
 
   @override
+  String get emailAddress => 'Email address';
+
+  @override
+  String get invalidEmail => 'Enter a valid email address';
+
+  @override
+  String get getCodeOnWhatsApp => 'Get code on WhatsApp';
+
+  @override
+  String get emailMeCode => 'Email me a code';
+
+  @override
+  String get useEmailInstead => 'Use email instead';
+
+  @override
+  String get useMobileInstead => 'Use mobile number instead';
+
+  @override
+  String get whatsappLoginHint => 'We\'ll send your login code on WhatsApp.';
+
+  @override
+  String get emailLoginHint =>
+      'We\'ll email you a login code. If you\'ve added this email to your account, you\'ll sign in to the same account.';
+
+  @override
+  String otpSentWhatsApp(String identifier) {
+    return 'We sent a code to your WhatsApp at $identifier. Tap Copy code in the message, then paste it here.';
+  }
+
+  @override
+  String otpSentEmail(String identifier) {
+    return 'We emailed a code to $identifier. Check your spam folder if you don\'t see it.';
+  }
+
+  @override
+  String get noWhatsAppCode => 'Didn\'t get it on WhatsApp? Use email instead';
+
+  @override
+  String get loginEmail => 'Login email';
+
+  @override
+  String get noLoginEmail => 'Not added. Add one to sign in if WhatsApp isn\'t available.';
+
+  @override
+  String get addEmail => 'Add email';
+
+  @override
+  String get changeEmail => 'Change email';
+
+  @override
+  String get addEmailTitle => 'Email for login';
+
+  @override
+  String get addEmailBody =>
+      'If WhatsApp isn\'t working, you can sign in to this same account with a code sent to this email.';
+
+  @override
+  String get sendCode => 'Send code';
+
+  @override
+  String get emailAdded => 'Email added. You can now sign in with it.';
+
+  @override
   String get consentStart => 'I agree to the ';
 
   @override
@@ -88,15 +151,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consentEnd => ', and consent to my policy documents being processed to provide this service.';
 
   @override
-  String get getOtp => 'Get OTP';
-
-  @override
   String get otpTitle => 'Enter the 6-digit code';
-
-  @override
-  String otpSentTo(String identifier) {
-    return 'Sent to $identifier';
-  }
 
   @override
   String get verify => 'Verify';
@@ -1606,21 +1661,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timedOut => 'The connection timed out. Please try again.';
 
   @override
-  String get otpWrongCode => 'That code is not right. Check the SMS and try again.';
-
-  @override
-  String get otpExpired => 'This code has expired. Tap Resend for a new one.';
-
-  @override
-  String get invalidPhone => 'Enter a valid 10-digit mobile number.';
-
-  @override
-  String get otpTooMany => 'Too many attempts. Please wait a few minutes and try again.';
-
-  @override
-  String get otpSendFailed => 'We couldn\'t send the code. Please try again.';
-
-  @override
   String get cantReachServer => 'Can\'t reach the server. Check your internet connection.';
 
   @override
@@ -1735,11 +1775,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get severityInfo => 'For your information';
-
-  @override
-  String otpSentOnWhatsApp(String identifier) {
-    return 'Sent on WhatsApp to $identifier';
-  }
 
   @override
   String get aiConsentTitle => 'Turn on AI for your policies?';

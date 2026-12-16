@@ -11,9 +11,14 @@ import '../../../core/brand.dart';
 import '../../../core/config/env.dart';
 import '../../../core/network/api_exception.dart';
 import '../data/auth_controller.dart';
+import '../data/auth_repository.dart';
 
+/// Sign in with a code sent to WhatsApp (mobile number), or by email when WhatsApp isn't available.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.useEmail = false});
+
+  /// Start on the email fallback instead of the mobile number.
+  final bool useEmail;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -21,6 +26,8 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _phone = TextEditingController();
+  final _email = TextEditingController();
+  late bool _useEmail = widget.useEmail;
   bool _consent = false;
   bool _contactConsent = false;
   bool _loading = false;
@@ -29,10 +36,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   void dispose() {
     _phone.dispose();
+    _email.dispose();
     super.dispose();
   }
 
-  bool get _valid => RegExp(r'^[6-9]\d{9}$').hasMatch(_phone.text);
+  static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$');
+
+  bool get _valid =>
+      _useEmail ? _emailPattern.hasMatch(_email.text.trim()) : RegExp(r'^[6-9]\d{9}$').hasMatch(_phone.text);
+
+  void _switchChannel(bool useEmail) => setState(() {
+    _useEmail = useEmail;
+    _error = null;
+  });
 
   Future<void> _submit() async {
     setState(() {
@@ -40,9 +56,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _error = null;
     });
     try {
-      final challenge = await ref.read(authControllerProvider.notifier).requestOtp(_phone.text);
+      final identifier = _useEmail ? _email.text.trim() : _phone.text;
+      final challenge = await ref.read(authControllerProvider.notifier).requestOtp(identifier);
       if (!mounted) return;
-      context.push(
+      final next = await context.push<String>(
         '/otp',
         extra: OtpArgs(
           challenge.identifier,
@@ -52,6 +69,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           channel: challenge.channel,
         ),
       );
+      // The code screen's "Use email instead" comes back here, on the email field.
+      if (next == 'email' && mounted) _switchChannel(true);
     } on ApiException catch (e) {
       setState(() => _error = e.message);
     } finally {
@@ -74,19 +93,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             const SizedBox(height: AppSpacing.sm),
             Text(context.l10n.loginSubhead, style: TextStyle(color: AppColors.textSecondary, fontSize: 16)),
             const SizedBox(height: AppSpacing.xl),
-            TextField(
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              maxLength: 10,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              autofillHints: const [AutofillHints.telephoneNumberNational],
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: context.l10n.mobileNumber,
-                prefixText: '+91  ',
-                counterText: '',
-                errorText: _error,
+            if (_useEmail)
+              TextField(
+                key: const Key('login-email'),
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                autocorrect: false,
+                autofillHints: const [AutofillHints.email],
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(labelText: context.l10n.emailAddress, errorText: _error),
+              )
+            else
+              TextField(
+                key: const Key('login-phone'),
+                controller: _phone,
+                keyboardType: TextInputType.phone,
+                maxLength: 10,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                autofillHints: const [AutofillHints.telephoneNumberNational],
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: context.l10n.mobileNumber,
+                  prefixText: '+91  ',
+                  counterText: '',
+                  errorText: _error,
+                ),
               ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              _useEmail ? context.l10n.emailLoginHint : context.l10n.whatsappLoginHint,
+              style: TextStyle(color: AppColors.textSecondary),
             ),
             const SizedBox(height: AppSpacing.md),
             MergeSemantics(
@@ -139,7 +175,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               onPressed: _valid && _consent && !_loading ? _submit : null,
               child: _loading
                   ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(context.l10n.getOtp),
+                  : Text(_useEmail ? context.l10n.emailMeCode : context.l10n.getCodeOnWhatsApp),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Align(
+              alignment: Alignment.center,
+              child: TextButton(
+                key: const Key('switch-channel'),
+                onPressed: _loading ? null : () => _switchChannel(!_useEmail),
+                child: Text(_useEmail ? context.l10n.useMobileInstead : context.l10n.useEmailInstead),
+              ),
             ),
           ],
         ),
@@ -155,12 +200,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 }
 
 class OtpArgs {
-  OtpArgs(this.identifier, this.consent, this.resendAfter, {this.contactConsent = false, this.channel = 'sms'});
+  OtpArgs(
+    this.identifier,
+    this.consent,
+    this.resendAfter, {
+    this.contactConsent = false,
+    this.channel = OtpChannel.whatsapp,
+  });
   final String identifier;
-
-  /// "whatsapp" when the code went out on WhatsApp, so the screen can say where to look.
-  final String channel;
   final bool consent;
   final bool contactConsent;
   final int resendAfter;
+
+  /// Where the code went: WhatsApp for a mobile number, email for an email address.
+  final OtpChannel channel;
 }

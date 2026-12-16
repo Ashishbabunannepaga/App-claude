@@ -48,8 +48,7 @@ def _is_review_login(identifier: str) -> bool:
     return bool(s.review_login_identifier and s.review_login_code and identifier == s.review_login_identifier)
 
 
-def request_otp(db: Session, raw_identifier: str, ip: str | None) -> tuple[OtpChallenge, str]:
-    """Create a challenge and send the code. Returns the challenge and the channel the code went out on."""
+def request_otp(db: Session, raw_identifier: str, ip: str | None) -> OtpChallenge:
     s = get_settings()
     identifier = normalise_identifier(raw_identifier)
     limiter.hit(f"otp:ip:{ip}", limit=20, window_seconds=3600)
@@ -69,10 +68,9 @@ def request_otp(db: Session, raw_identifier: str, ip: str | None) -> tuple[OtpCh
     )
     db.add(challenge)
     db.commit()
-    channel = "sms"
     if not _is_review_login(identifier):
-        channel = get_otp_sender().send(identifier, code) or "sms"
-    return challenge, channel
+        get_otp_sender().send(identifier, code)
+    return challenge
 
 
 def verify_otp(
@@ -99,12 +97,89 @@ def verify_otp(
     return sign_in(db, identifier, consent, ip, contact_consent=contact_consent)
 
 
+def _email_link_identifier(user: User) -> str:
+    # Its own namespace, bound to the signed-in user: a code for adding an email can't sign anyone in.
+    return f"email-link:{user.id}"
+
+
+def _email_link_hash(user: User, email: str, code: str) -> str:
+    return hash_otp(f"{_email_link_identifier(user)}:{email}", code)
+
+
+def _normalise_email(raw: str) -> str:
+    if "@" not in raw:
+        raise AppError("invalid_identifier", "Enter a valid email address")
+    return normalise_identifier(raw)
+
+
+def request_email_link(db: Session, user: User, raw_email: str, ip: str | None) -> str:
+    """Email a code to an address the signed-in user wants on their account (for the email login fallback)."""
+    s = get_settings()
+    email = _normalise_email(raw_email)
+    if email == user.email:
+        raise AppError("email_unchanged", "This email is already on your account")
+    limiter.hit(f"email-link:user:{user.id}", limit=s.otp_max_requests_per_hour, window_seconds=3600)
+    limiter.hit(f"otp:id:{email}", limit=s.otp_max_requests_per_hour, window_seconds=3600)  # one inbox, all codes
+
+    key = _email_link_identifier(user)
+    last = db.scalar(
+        select(OtpChallenge).where(OtpChallenge.identifier == key).order_by(OtpChallenge.created_at.desc())
+    )
+    if last and (now_utc() - last.created_at).total_seconds() < s.otp_resend_cooldown_seconds:
+        raise AppError("otp_cooldown", "Please wait before requesting another code", 429)
+
+    code = generate_otp()
+    db.add(
+        OtpChallenge(
+            identifier=key,
+            code_hash=_email_link_hash(user, email, code),
+            expires_at=now_utc() + timedelta(seconds=s.otp_ttl_seconds),
+        )
+    )
+    db.commit()
+    get_otp_sender().send(email, code)
+    return email
+
+
+def verify_email_link(db: Session, user: User, raw_email: str, code: str, ip: str | None) -> User:
+    """Put a verified email on the account, so the email login fallback opens this same account."""
+    s = get_settings()
+    email = _normalise_email(raw_email)
+    limiter.hit(f"email-link-verify:user:{user.id}", limit=60, window_seconds=3600)
+    challenge = db.scalar(
+        select(OtpChallenge)
+        .where(OtpChallenge.identifier == _email_link_identifier(user), OtpChallenge.consumed_at.is_(None))
+        .order_by(OtpChallenge.created_at.desc())
+        .with_for_update()
+    )
+    invalid = AppError("otp_invalid", "Invalid or expired code", 400)
+    if challenge is None or challenge.expires_at < now_utc() or challenge.attempts >= s.otp_max_attempts:
+        raise invalid
+    challenge.attempts += 1
+    if not hmac.compare_digest(challenge.code_hash, _email_link_hash(user, email, code)):
+        db.commit()
+        raise invalid
+    challenge.consumed_at = now_utc()
+    if db.scalar(select(User.id).where(User.email == email, User.id != user.id)) is not None:
+        db.commit()
+        raise AppError(
+            "email_in_use",
+            "This email already has its own CapitUp account. Sign in with it, or use a different email.",
+            409,
+        )
+    replaced = user.email is not None
+    user.email = email
+    audit(db, "email_changed" if replaced else "email_added", user.id, ip=ip)
+    link_user_at_login(db, user, email)  # employer records imported by email
+    db.commit()
+    return user
+
+
 def sign_in(
     db: Session, identifier: str, consent: bool, ip: str | None, *, contact_consent: bool = False, method: str = "otp"
 ) -> tuple[User, bool]:
     """The user for a verified phone number or email, creating the profile on first sign-in.
 
-    Shared by our own OTP and by Firebase phone login, so both apply the same consent rules.
     Commits (or rolls back when consent is missing).
     """
     s = get_settings()

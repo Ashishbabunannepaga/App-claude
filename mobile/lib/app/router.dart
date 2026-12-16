@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../core/widgets/async_states.dart';
 import '../features/account/presentation/family_screen.dart';
 import '../features/account/presentation/notifications_screen.dart';
+import '../features/account/presentation/login_email_screen.dart';
 import '../features/account/presentation/settings_screens.dart';
 import '../features/assistant/ask_screen.dart';
 import '../features/auth/data/auth_controller.dart';
@@ -113,6 +114,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/settings/notifications', builder: (_, _) => const NotificationSettingsScreen()),
       GoRoute(path: '/settings/profile', builder: (_, _) => const EditProfileScreen()),
+      GoRoute(path: '/settings/email', builder: (_, _) => const LoginEmailScreen()),
       GoRoute(path: '/support', builder: (_, _) => const SupportScreen()),
       GoRoute(path: '/privacy', builder: (_, _) => const PrivacyScreen()),
       GoRoute(

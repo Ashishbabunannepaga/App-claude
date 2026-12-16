@@ -5,7 +5,7 @@ All tests use synthetic data. No real client roster, policy or employee detail i
 ## Loop 1 (8 Dec 2026)
 
 ### What was built
-- **Sign-in:** WhatsApp OTP through the Meta Cloud API authentication template, falling back to MSG91 SMS when WhatsApp fails. Chosen with `OTP_SENDER=whatsapp`. The OTP screen says where the code went.
+- **Sign-in:** WhatsApp OTP through the Meta Cloud API authentication template, falling back to MSG91 SMS when WhatsApp fails. Chosen with `OTP_SENDER=whatsapp`. The OTP screen says where the code went. *(Superseded by the WhatsApp + email login: `WHATSAPP_SENDER` / `EMAIL_SENDER`, no SMS; see docs/SETUP.md.)*
 - **Opt-in AI consent:** off by default. Without it, no policy text, chunk or embedding goes to any cloud AI; summary, Ask AI and analyse return `ai_consent_required`. Consent and withdrawal are audited and can be changed in Privacy.
 - **Fetch your company cover:** company search (3+ letters, active companies only), employee ID and date of birth, with an optional mobile-number match against the roster. Links the account, creates the read-only group policy and opens the analysis.
 - **E-cards, cover analysis (rule-based, no AI needed), optional Ask AI behind consent, coming-soon screen, home card, refresh on resume.**

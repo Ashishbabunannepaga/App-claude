@@ -43,7 +43,7 @@ the real backend in demo mode (offline mock AI, labelled "Demo mode · offline A
 
 | Area | Status |
 |------|--------|
-| Onboarding, phone OTP login, consent capture, profile | ✅ |
+| Onboarding, login with a code on WhatsApp (email as the fallback), consent capture, profile | ✅ |
 | Sessions: short-lived JWT + rotating refresh tokens with reuse detection, logout | ✅ |
 | Add policy: PDF upload, photo upload, camera capture, manual entry | ✅ |
 | Processing: PDF text / OCR, classification, AI extraction, grounding validation, per-field confidence, retry | ✅ |
@@ -80,7 +80,8 @@ the real backend in demo mode (offline mock AI, labelled "Demo mode · offline A
 | Item | What to provide |
 |------|-----------------|
 | Real AI | `AI_PROVIDER=claude` + `ANTHROPIC_API_KEY` (or openai/gemini), `EMBEDDING_PROVIDER=openai` + `OPENAI_API_KEY` |
-| SMS OTP | MSG91 account + DLT-approved template: `OTP_SENDER=msg91`, `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` |
+| WhatsApp login codes | Meta WhatsApp Cloud API + an approved AUTHENTICATION template (copy-code button): `WHATSAPP_SENDER=meta`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANGUAGE` |
+| Email login codes (fallback) | An SMTP server: `EMAIL_SENDER=smtp`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `EMAIL_FROM` |
 | Push | Firebase project: backend `PUSH_SENDER=fcm`, `FCM_PROJECT_ID`, `FCM_SERVICE_ACCOUNT_JSON`; app `--dart-define=FIREBASE_*`; iOS: enable Push Notifications capability in Xcode + upload APNs key to Firebase |
 | Storage | S3 / R2 bucket: `STORAGE_BACKEND=s3`, `S3_BUCKET`, (`S3_ENDPOINT_URL` for R2) |
 | Legal URLs | `--dart-define=PRIVACY_URL / TERMS_URL / SUPPORT_EMAIL / GRIEVANCE_OFFICER` |

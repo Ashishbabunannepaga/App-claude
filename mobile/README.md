@@ -7,7 +7,7 @@ lib/
   app/            app widget, router (go_router), theme tokens
   core/           config (--dart-define), network (dio + auth/refresh interceptor), secure token storage, shared widgets
   features/
-    auth/         phone OTP login, profile setup
+    auth/         WhatsApp / email code login, profile setup
     home/         dashboard
     portfolio/    all policies with type filters
     policy/       add → processing → verify/manual/edit → detail (summary, renewal, claim help)

@@ -218,6 +218,120 @@ abstract class AppLocalizations {
   /// **'Mobile number'**
   String get mobileNumber;
 
+  /// No description provided for @emailAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get emailAddress;
+
+  /// No description provided for @invalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address'**
+  String get invalidEmail;
+
+  /// No description provided for @getCodeOnWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Get code on WhatsApp'**
+  String get getCodeOnWhatsApp;
+
+  /// No description provided for @emailMeCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Email me a code'**
+  String get emailMeCode;
+
+  /// No description provided for @useEmailInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Use email instead'**
+  String get useEmailInstead;
+
+  /// No description provided for @useMobileInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Use mobile number instead'**
+  String get useMobileInstead;
+
+  /// No description provided for @whatsappLoginHint.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll send your login code on WhatsApp.'**
+  String get whatsappLoginHint;
+
+  /// No description provided for @emailLoginHint.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll email you a login code. If you\'ve added this email to your account, you\'ll sign in to the same account.'**
+  String get emailLoginHint;
+
+  /// No description provided for @otpSentWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a code to your WhatsApp at {identifier}. Tap Copy code in the message, then paste it here.'**
+  String otpSentWhatsApp(String identifier);
+
+  /// No description provided for @otpSentEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'We emailed a code to {identifier}. Check your spam folder if you don\'t see it.'**
+  String otpSentEmail(String identifier);
+
+  /// No description provided for @noWhatsAppCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t get it on WhatsApp? Use email instead'**
+  String get noWhatsAppCode;
+
+  /// No description provided for @loginEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Login email'**
+  String get loginEmail;
+
+  /// No description provided for @noLoginEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Not added. Add one to sign in if WhatsApp isn\'t available.'**
+  String get noLoginEmail;
+
+  /// No description provided for @addEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Add email'**
+  String get addEmail;
+
+  /// No description provided for @changeEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Change email'**
+  String get changeEmail;
+
+  /// No description provided for @addEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email for login'**
+  String get addEmailTitle;
+
+  /// No description provided for @addEmailBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If WhatsApp isn\'t working, you can sign in to this same account with a code sent to this email.'**
+  String get addEmailBody;
+
+  /// No description provided for @sendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get sendCode;
+
+  /// No description provided for @emailAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Email added. You can now sign in with it.'**
+  String get emailAdded;
+
   /// No description provided for @consentStart.
   ///
   /// In en, this message translates to:
@@ -248,23 +362,11 @@ abstract class AppLocalizations {
   /// **', and consent to my policy documents being processed to provide this service.'**
   String get consentEnd;
 
-  /// No description provided for @getOtp.
-  ///
-  /// In en, this message translates to:
-  /// **'Get OTP'**
-  String get getOtp;
-
   /// No description provided for @otpTitle.
   ///
   /// In en, this message translates to:
   /// **'Enter the 6-digit code'**
   String get otpTitle;
-
-  /// No description provided for @otpSentTo.
-  ///
-  /// In en, this message translates to:
-  /// **'Sent to {identifier}'**
-  String otpSentTo(String identifier);
 
   /// No description provided for @verify.
   ///
@@ -2930,36 +3032,6 @@ abstract class AppLocalizations {
   /// **'The connection timed out. Please try again.'**
   String get timedOut;
 
-  /// No description provided for @otpWrongCode.
-  ///
-  /// In en, this message translates to:
-  /// **'That code is not right. Check the SMS and try again.'**
-  String get otpWrongCode;
-
-  /// No description provided for @otpExpired.
-  ///
-  /// In en, this message translates to:
-  /// **'This code has expired. Tap Resend for a new one.'**
-  String get otpExpired;
-
-  /// No description provided for @invalidPhone.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a valid 10-digit mobile number.'**
-  String get invalidPhone;
-
-  /// No description provided for @otpTooMany.
-  ///
-  /// In en, this message translates to:
-  /// **'Too many attempts. Please wait a few minutes and try again.'**
-  String get otpTooMany;
-
-  /// No description provided for @otpSendFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'We couldn\'t send the code. Please try again.'**
-  String get otpSendFailed;
-
   /// No description provided for @cantReachServer.
   ///
   /// In en, this message translates to:
@@ -3151,12 +3223,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For your information'**
   String get severityInfo;
-
-  /// No description provided for @otpSentOnWhatsApp.
-  ///
-  /// In en, this message translates to:
-  /// **'Sent on WhatsApp to {identifier}'**
-  String otpSentOnWhatsApp(String identifier);
 
   /// No description provided for @aiConsentTitle.
   ///

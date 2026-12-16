@@ -42,6 +42,14 @@ class AuthController extends Notifier<AuthState> {
     state = AuthState(AuthStatus.signedIn, user);
   }
 
+  Future<OtpChallenge> requestEmailLink(String email) => _repo.requestEmailLink(email);
+
+  /// Adds a verified email to the account, so the email login fallback opens this same account.
+  Future<void> verifyEmailLink(String email, String code) async {
+    final user = await _repo.verifyEmailLink(email, code);
+    state = AuthState(AuthStatus.signedIn, user);
+  }
+
   Future<void> updateProfile(Map<String, dynamic> changes) async {
     final user = await _repo.updateProfile(changes);
     state = AuthState(AuthStatus.signedIn, user);
