@@ -50,7 +50,7 @@ Legend: ✅ done · 🟡 partly · ⬜ not started · **P0** = blocks launch · 
 | P0 | WhatsApp login: business verified, sending number registered, **AUTHENTICATION** template with a copy-code button approved; `WHATSAPP_SENDER=meta` + `WHATSAPP_*` on the server | ⬜ | Use a permanent System User token, never a 24-hour test token. Authentication messages are charged per message; set a budget alert in Meta Business |
 | P0 | Login email: SMTP account, `EMAIL_SENDER=smtp` + `SMTP_*`, SPF and DKIM on the sending domain | ⬜ | Without SPF/DKIM the codes land in spam, and email is the fallback when WhatsApp fails |
 | P1 | Watch WhatsApp delivery failures (numbers not on WhatsApp are accepted by Meta and fail later; users then use email) | ⬜ | Optional later: a status webhook to count them |
-| P0 | Remove the test phone number; keep only the Play-review demo login (`REVIEW_LOGIN_*`) | ⬜ | |
+| P0 | Store-review login: set `REVIEW_LOGIN_IDENTIFIER` + `REVIEW_LOGIN_CODE` on production (a number nobody real uses); it signs in without sending anything | ⬜ | Same login for Play and App Store review; no Meta test number in production |
 | P1 | Real push: `PUSH_SENDER=fcm` + service-account JSON on the server | ⬜ | Never in git or chat |
 | P1 | Push: move from FCM registration tokens (deprecated in firebase_messaging 17) to installation IDs (`register()`/`onRegistered`) once the backend sends to them | ⬜ | Token calls still work; marked in `push_service.dart` |
 
@@ -80,6 +80,6 @@ Legend: ✅ done · 🟡 partly · ⬜ not started · **P0** = blocks launch · 
 
 | | Item | Status | Notes |
 |---|---|---|---|
-| P0 | Runbook: AI provider down, database down, SMS failing, key leaked (rotate) | ⬜ | |
+| P0 | Runbook: AI provider down, database down, WhatsApp or email codes failing, key leaked (rotate) | ⬜ | |
 | P1 | Weekly review of failed documents and low-confidence answers from logs/admin | ⬜ | Feeds the accuracy test set |
-| P1 | Cost dashboard: AI tokens per day (from `app.ai.usage` logs), SMS count, storage | ⬜ | |
+| P1 | Cost dashboard: AI tokens per day (from `app.ai.usage` logs), WhatsApp and email codes sent, storage | ⬜ | |

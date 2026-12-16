@@ -123,7 +123,7 @@ purge of accounts deleted more than 7 days ago, every 6 hours.
 ## 5. Mobile app (`mobile/`)
 
 **Stack:** Flutter (Dart ≥ 3.13), Riverpod (state), go_router (navigation), Dio (HTTP), flutter_secure_storage
-(tokens), Firebase Auth + Messaging, local_auth (app lock). Translations through gen-l10n: `lib/l10n/app_en.arb`
+(tokens), Firebase Messaging (push only; login does not use Firebase), local_auth (app lock). Translations through gen-l10n: `lib/l10n/app_en.arb`
 and `app_hi.arb` (English + Hindi, about 530 strings). Light/dark mode follows the phone.
 
 | Folder | Responsibility |
