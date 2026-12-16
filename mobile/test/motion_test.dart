@@ -440,8 +440,15 @@ void main() {
         ),
         reduce: reduce,
       );
+      Color? background() => tester
+          .widget<FilledButton>(find.byKey(const Key('submit')))
+          .style!
+          .backgroundColor!
+          .resolve({WidgetState.disabled});
       await tester.pumpWidget(button(false));
       await tester.pumpWidget(button(true));
+      final primary = Theme.of(tester.element(find.byKey(const Key('submit')))).colorScheme.primary;
+      expect(background(), primary, reason: 'no grey flash on the frame busy starts, before the phase moves');
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Fetch my cover'), findsOneWidget);
       expect(tester.hasRunningAnimations, isTrue, reason: 'the band keeps sweeping');

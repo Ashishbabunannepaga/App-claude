@@ -78,12 +78,15 @@ class _ProgressButtonState extends State<ProgressButton> with TickerProviderStat
     final reduce = reduceMotionOf(context);
     final shape = theme.filledButtonTheme.style?.shape?.resolve(const <WidgetState>{}) ?? const StadiumBorder();
     // While busy the button may be disabled by its screen; keep it in its brand colour so it reads as working.
+    // [widget.busy] counts too: the phase only starts moving a frame or two after busy flips, and without it the
+    // button would flash grey (disabled) in between.
+    final working = widget.busy || _phase.value > 0;
     final busyStyle = ButtonStyle(
       backgroundColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.disabled) && _phase.value > 0 ? scheme.primary : null,
+        (s) => s.contains(WidgetState.disabled) && working ? scheme.primary : null,
       ),
       foregroundColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.disabled) && _phase.value > 0 ? scheme.onPrimary : null,
+        (s) => s.contains(WidgetState.disabled) && working ? scheme.onPrimary : null,
       ),
     );
 
