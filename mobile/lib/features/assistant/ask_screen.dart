@@ -171,6 +171,7 @@ class _AskScreenState extends ConsumerState<AskScreen> {
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         IconButton.filled(
+                          tooltip: context.l10n.send,
                           onPressed: _pending == null ? () => _ask(_input.text) : null,
                           icon: const Icon(Icons.send_rounded),
                         ),
