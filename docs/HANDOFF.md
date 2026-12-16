@@ -27,7 +27,7 @@ Goal: Google Play release under CapitUp's organisation account (D-U-N-S on file)
 | Folder | What's in it |
 |---|---|
 | `backend/` | FastAPI API, database models, upload pipeline, AI providers, tests |
-| `mobile/` | Flutter app (Android + iOS; `web/` only for screenshots) |
+| `mobile/` | Flutter app (Android + iOS; `web/` only for screenshots). iOS release steps: `docs/IOS-RELEASE.md` |
 | `docs/` | This file, setup guide, blueprint, roadmap, troubleshooting, screenshots |
 | `tools/` | Brand/icon generation, demo data and screenshot scripts |
 | `docker-compose.yml` | Local Postgres (pgvector) + Redis only |
