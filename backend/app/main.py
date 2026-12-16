@@ -82,6 +82,11 @@ def create_app() -> FastAPI:
     def terms() -> FileResponse:
         return FileResponse(static / "terms.html", headers=page_headers)
 
+    # Play requires a web link where people can ask for their account to be deleted without the app.
+    @app.get("/delete-account", include_in_schema=False)
+    def delete_account_page() -> FileResponse:
+        return FileResponse(static / "delete-account.html", headers=page_headers)
+
     @app.get("/legal.css", include_in_schema=False)
     def legal_css() -> FileResponse:
         return FileResponse(static / "legal.css", media_type="text/css", headers=page_headers)
