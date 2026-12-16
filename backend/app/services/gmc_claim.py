@@ -277,13 +277,8 @@ def _months_text(months: int | None) -> str | None:
     return f"{months // 12} years" if months % 12 == 0 and months >= 12 else f"{months} months"
 
 
-def cover_analysis(db: Session, user: User, policy_id: uuid.UUID) -> dict:
-    """Plain-language, rule-based analysis of one company cover. No AI call: Ask AI is a separate, opt-in step."""
-    policy = get_owned_policy(db, user.id, policy_id)
-    if policy.policy_kind != "group":
-        raise NotFound("Policy")
-    mp = db.get(MasterPolicy, policy.master_policy_id) if policy.master_policy_id else None
-    org = db.get(Organisation, mp.organisation_id) if mp else None
+def cover_facts(policy: Policy) -> list[tuple[str, str]]:
+    """The terms of a company cover that apply to the member, as label and plain-language value."""
     waits = policy.waiting_periods or {}
     facts = [
         ("Sum insured", _inr(policy.sum_insured)),
@@ -305,11 +300,25 @@ def cover_analysis(db: Session, user: User, policy_id: uuid.UUID) -> dict:
         ("Pre-existing diseases", _months_text(waits.get("ped_months"))),
         ("Maternity waiting", _months_text(waits.get("maternity_months"))),
     ]
+    return [(k, v) for k, v in facts if v]
+
+
+def cover_sub_limits(policy: Policy) -> list[dict]:
     sub_limits = []
     for name, value in (policy.sub_limits or {}).items():
         amount = value.get("amount") if isinstance(value, dict) else value
         text = _inr(Decimal(str(amount))) if isinstance(amount, int | float | Decimal) else str(amount)
         sub_limits.append({"label": str(name).replace("_", " ").capitalize(), "value": text})
+    return sub_limits
+
+
+def cover_analysis(db: Session, user: User, policy_id: uuid.UUID) -> dict:
+    """Plain-language, rule-based analysis of one company cover. No AI call: Ask AI is a separate, opt-in step."""
+    policy = get_owned_policy(db, user.id, policy_id)
+    if policy.policy_kind != "group":
+        raise NotFound("Policy")
+    mp = db.get(MasterPolicy, policy.master_policy_id) if policy.master_policy_id else None
+    org = db.get(Organisation, mp.organisation_id) if mp else None
     gaps = [
         g for g in insights_service.consolidated(db, user.id)["gaps"] if g.get("policy_id") in (None, str(policy.id))
     ]
@@ -323,8 +332,8 @@ def cover_analysis(db: Session, user: User, policy_id: uuid.UUID) -> dict:
         "status": policy_status(policy),
         "days_to_expiry": days_to_expiry(policy),
         "covered_members": [{"name": m.full_name, "relation": m.relation} for m in policy.members],
-        "facts": [{"label": k, "value": v} for k, v in facts if v],
-        "sub_limits": sub_limits,
+        "facts": [{"label": k, "value": v} for k, v in cover_facts(policy)],
+        "sub_limits": cover_sub_limits(policy),
         "health": health_check(policy),
         "gaps": gaps,
         "ai_available": user.ai_consent,
