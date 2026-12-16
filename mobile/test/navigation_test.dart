@@ -8,7 +8,10 @@ void main() {
     final router = GoRouter(
       initialLocation: '/add',
       routes: [
-        GoRoute(path: '/', builder: (_, _) => const Scaffold(body: Text('HOME'))),
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Scaffold(body: Text('HOME')),
+        ),
         GoRoute(
           path: '/add',
           builder: (context, _) => Scaffold(
