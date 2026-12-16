@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../core/brand.dart';
 import '../../core/locale.dart';
+import '../../core/motion/motion_tokens.dart';
+import '../../core/motion/widgets/turn_in_card.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/async_states.dart';
 import 'gmc_repository.dart';
@@ -20,6 +23,8 @@ class ECardsScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(context.l10n.ecardsTitle)),
       body: AsyncValueView(
         value: cards,
+        // The cards turn in on their own; no shimmer sweep on top of that.
+        handoff: false,
         onRetry: () => ref.invalidate(ecardsProvider),
         data: (list) => RefreshIndicator(
           onRefresh: () async => ref.invalidate(ecardsProvider),
@@ -41,7 +46,18 @@ class ECardsScreen extends ConsumerWidget {
               : ListView(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   children: [
-                    for (final c in list) ...[ECardView(card: c), const SizedBox(height: AppSpacing.md)],
+                    for (final (i, c) in list.indexed) ...[
+                      // The card turns over to face the user as the screen opens, like one handed across a desk.
+                      // Only the first few: cards further down show as they are.
+                      TurnInCard(
+                        key: ValueKey('turn-${c.id}'),
+                        delay: MotionDurations.cardTurnStagger * i,
+                        animate: i < 3,
+                        front: ECardView(card: c),
+                        back: ECardBack(active: c.active),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
                     Text(context.l10n.ecardsHowToUse, style: TextStyle(color: AppColors.textSecondary)),
                   ],
                 ),
@@ -149,4 +165,55 @@ class ECardView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The reverse of an e-card: the CapitUp mark on the card's own colours, with a faint ring echoing the logo's.
+/// Only seen for a moment while the card turns over; it carries no information.
+class ECardBack extends StatelessWidget {
+  const ECardBack({super.key, required this.active});
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = active ? [AppColors.primaryDark, AppColors.ink] : [const Color(0xFF3F4745), const Color(0xFF2C3331)];
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
+        gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
+        boxShadow: AppShadows.card,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
+        child: CustomPaint(
+          painter: _RingPainter(AppColors.gold.withValues(alpha: active ? 0.14 : 0.08)),
+          child: const Center(child: BrandLogo(height: 30, onDark: true)),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = size.height * 0.62;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * 0.16;
+    // An open ring off the right edge, like the circle in the CapitUp mark.
+    canvas.drawArc(
+      Rect.fromCircle(center: Offset(size.width - r * 0.35, size.height * 0.62), radius: r),
+      2.6,
+      4.4,
+      false,
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.color != color;
 }

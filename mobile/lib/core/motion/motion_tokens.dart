@@ -23,6 +23,18 @@ abstract final class MotionDurations {
 
   /// One pass of the indeterminate progress sweep.
   static const sweep = Duration(milliseconds: 1100);
+
+  /// A page arriving (route push). Short enough that data never waits on it.
+  static const page = Duration(milliseconds: 240);
+
+  /// A page leaving (route pop): a little quicker than arriving, so going back feels immediate.
+  static const pageReverse = Duration(milliseconds: 200);
+
+  /// The e-card turning over to face the user the first time it shows.
+  static const cardTurn = Duration(milliseconds: 820);
+
+  /// Delay between consecutive e-cards turning in, so a family's cards don't move as one block.
+  static const cardTurnStagger = Duration(milliseconds: 90);
 }
 
 abstract final class MotionCurves {
@@ -40,6 +52,22 @@ abstract final class MotionCurves {
 
   /// The trailing edge of a gliding pill: waits a beat, then catches up.
   static const trailingEdge = Interval(0.2, 1.0, curve: Cubic(0.4, 0.0, 0.2, 1.0));
+
+  /// The e-card's turn: a quick first half, then a long settle with a hair of overshoot (under 2 degrees),
+  /// like a card set down on a desk.
+  static const cardTurn = Cubic(0.2, 0.85, 0.25, 1.06);
+}
+
+abstract final class MotionDistances {
+  /// How far a page travels as it arrives; the page below drifts back by [pageUnder].
+  static const page = 10.0;
+  static const pageUnder = 6.0;
+
+  /// Perspective for 3D turns: the m[3][2] entry of the transform (smaller = flatter).
+  static const perspective = 0.0008;
+
+  /// Largest hover tilt of the e-card under a mouse pointer, in radians (about 4 degrees).
+  static const maxTilt = 0.07;
 }
 
 abstract final class MotionSprings {

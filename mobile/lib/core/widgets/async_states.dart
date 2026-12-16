@@ -88,10 +88,14 @@ class EmptyView extends StatelessWidget {
 /// Standard loading / error-with-retry / data rendering for an [AsyncValue]. The first load hands over from the
 /// skeleton with a shimmer sweep ([SkeletonHandoff]); refreshes keep showing the data as before.
 class AsyncValueView<T> extends StatelessWidget {
-  const AsyncValueView({super.key, required this.value, required this.data, this.onRetry});
+  const AsyncValueView({super.key, required this.value, required this.data, this.onRetry, this.handoff = true});
   final AsyncValue<T> value;
   final Widget Function(T data) data;
   final VoidCallback? onRetry;
+
+  /// False swaps the skeleton for the data at once, for screens whose content has its own entrance (two
+  /// reveals at the same moment read as noise).
+  final bool handoff;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +108,6 @@ class AsyncValueView<T> extends StatelessWidget {
       },
       error: (e, _) => ErrorView(error: e, onRetry: onRetry),
     );
-    return SkeletonHandoff(loading: loading, child: child);
+    return handoff ? SkeletonHandoff(loading: loading, child: child) : child;
   }
 }
