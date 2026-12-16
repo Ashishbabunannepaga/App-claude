@@ -76,15 +76,15 @@ class ECardView extends StatelessWidget {
             ),
           ),
           if (copy)
-            InkWell(
-              onTap: () {
+            // A full-size, labelled target: the icon alone was 16 px and read as an unnamed button.
+            IconButton(
+              tooltip: '${MaterialLocalizations.of(context).copyButtonLabel} $label',
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.copy_rounded, size: 18, color: muted),
+              onPressed: () {
                 Clipboard.setData(ClipboardData(text: value));
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.copied)));
               },
-              child: const Padding(
-                padding: EdgeInsets.only(left: 6),
-                child: Icon(Icons.copy_rounded, size: 16, color: muted),
-              ),
             ),
         ],
       ),
@@ -141,7 +141,8 @@ class ECardView extends StatelessWidget {
             field(t.gmcEmployeeId, card.employeeId),
             if (card.dateOfBirth != null) field(t.gmcDob, formatDate(card.dateOfBirth)),
             field(t.ecardSumInsured, formatInr(card.sumInsured)),
-            field(t.ecardValid, '${formatShortDate(card.validFrom)} – ${formatShortDate(card.validTo)}'),
+            // The year matters at a hospital desk: a cover running April to March spans two years.
+            field(t.ecardValid, formatDate(card.validTo)),
             if (card.tpaName != null) field(t.ecardTpa, card.tpaName!),
           ],
         ),

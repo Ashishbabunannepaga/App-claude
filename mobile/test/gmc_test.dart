@@ -249,6 +249,17 @@ void main() {
       expect(find.text('GMC/TEST/001'), findsOneWidget);
     });
 
+    testWidgets('shows the end date with its year and labels the copy buttons', (tester) async {
+      await tester.pumpWidget(_app(const ECardsScreen(), _FakeGmc(cards: [_card()])));
+      await tester.pumpAndSettle();
+      expect(find.text('31 Mar 2027'), findsOneWidget);
+      expect(find.byTooltip('Copy Member ID (UHID)'), findsOneWidget);
+      expect(find.byTooltip('Copy Policy number'), findsOneWidget);
+      await tester.tap(find.byTooltip('Copy Policy number'));
+      await tester.pump();
+      expect(find.text('Copied'), findsOneWidget);
+    });
+
     testWidgets('empty state offers to fetch the cover', (tester) async {
       await tester.pumpWidget(_app(const ECardsScreen(), _FakeGmc()));
       await tester.pump();

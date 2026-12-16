@@ -78,3 +78,8 @@ class AuthController extends Notifier<AuthState> {
 }
 
 final authControllerProvider = NotifierProvider<AuthController, AuthState>(AuthController.new);
+
+/// The signed-in account's id, or null when signed out. The API repositories watch it, so every provider of
+/// account data is rebuilt when the account changes: the next account signed in on this device never sees the
+/// previous one's policies, coins or company cover.
+final sessionUserIdProvider = Provider<String?>((ref) => ref.watch(authControllerProvider.select((s) => s.user?.id)));

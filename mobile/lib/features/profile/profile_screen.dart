@@ -51,13 +51,17 @@ class ProfileScreen extends ConsumerWidget {
           Card(
             child: Column(
               children: [
-                tile(Icons.family_restroom_rounded, 'Family members', () => context.push('/family')),
-                tile(Icons.notifications_none_rounded, 'Notifications', () => context.push('/settings/notifications')),
+                tile(Icons.family_restroom_rounded, context.l10n.familyMembers, () => context.push('/family')),
+                tile(
+                  Icons.notifications_none_rounded,
+                  context.l10n.notifications,
+                  () => context.push('/settings/notifications'),
+                ),
                 const AppLockTile(),
                 const AppLanguageTile(),
                 const AppearanceTile(),
                 const LanguageTile(),
-                tile(Icons.shield_outlined, 'Privacy & data', () => context.push('/privacy')),
+                tile(Icons.shield_outlined, context.l10n.privacyData, () => context.push('/privacy')),
               ],
             ),
           ),
@@ -65,7 +69,7 @@ class ProfileScreen extends ConsumerWidget {
           Card(
             child: Column(
               children: [
-                tile(Icons.help_outline_rounded, 'Help & support', () => context.push('/support')),
+                tile(Icons.help_outline_rounded, context.l10n.helpSupport, () => context.push('/support')),
                 tile(
                   Icons.description_outlined,
                   context.l10n.termsConditions,

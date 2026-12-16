@@ -218,6 +218,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get family => 'Family';
 
   @override
+  String get familyMembers => 'Family members';
+
+  @override
   String get nominees => 'Nominees';
 
   @override

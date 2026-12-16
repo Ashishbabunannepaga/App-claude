@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
+import '../../auth/data/auth_controller.dart';
 import '../../policy/data/models.dart';
 
 class AccountRepository {
@@ -61,7 +62,10 @@ class AccountRepository {
   });
 }
 
-final accountRepositoryProvider = Provider<AccountRepository>((ref) => AccountRepository(ref.watch(dioProvider)));
+final accountRepositoryProvider = Provider<AccountRepository>((ref) {
+  ref.watch(sessionUserIdProvider);
+  return AccountRepository(ref.watch(dioProvider));
+});
 
 final familyProvider = FutureProvider<List<FamilyMember>>((ref) => ref.watch(accountRepositoryProvider).family());
 

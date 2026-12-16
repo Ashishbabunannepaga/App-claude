@@ -219,6 +219,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get family => 'परिवार';
 
   @override
+  String get familyMembers => 'परिवार के सदस्य';
+
+  @override
   String get nominees => 'नॉमिनी';
 
   @override

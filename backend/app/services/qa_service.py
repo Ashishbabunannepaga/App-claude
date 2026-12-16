@@ -4,6 +4,7 @@ import json
 import logging
 import re
 import uuid
+from dataclasses import dataclass
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
@@ -114,11 +115,42 @@ def related_clauses(db: Session, policy_id: uuid.UUID, question: str, limit: int
     ]
 
 
+EMPLOYER_TERMS = "Your employer's policy details"
+
+
+@dataclass
+class _TermsSource:
+    """The terms of a company cover, cited like a document chunk. The wording stays with the employer, so
+    without this a company cover had nothing to cite and every question came back as not found."""
+
+    content: str
+    page: int | None = None
+    section: str | None = EMPLOYER_TERMS
+
+
+def _employer_terms(policy: Policy) -> _TermsSource | None:
+    if policy.policy_kind != "group":
+        return None
+    from app.services.gmc_claim import cover_facts, cover_sub_limits  # imported here: gmc_claim imports widely
+
+    lines = [f"{label}: {value}." for label, value in cover_facts(policy)]
+    lines += [f"{s['label']} limit: {s['value']}." for s in cover_sub_limits(policy)]
+    return _TermsSource(" ".join(lines)) if lines else None
+
+
 def ask(db: Session, policy: Policy, user_id: uuid.UUID, question: str, language: str = "en") -> QaMessage:
-    chunks = retrieve(db, policy.id, question, get_settings().rag_top_k)
+    chunks: list = list(retrieve(db, policy.id, question, get_settings().rag_top_k))
+    if terms := _employer_terms(policy):
+        chunks.append(terms)
     labelled = {f"C{i}": c for i, c in enumerate(chunks, start=1)}
     context = [
-        (cid, f"(page {c.page}{', ' + c.section if c.section else ''}) {c.content}") for cid, c in labelled.items()
+        (
+            cid,
+            f"({EMPLOYER_TERMS}) {c.content}"
+            if isinstance(c, _TermsSource)
+            else f"(page {c.page}{', ' + c.section if c.section else ''}) {c.content}",
+        )
+        for cid, c in labelled.items()
     ]
     notes = cover_name_notes(question, " ".join(c.content for c in chunks))
     try:
