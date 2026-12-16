@@ -11,6 +11,7 @@ import '../../../core/widgets/async_states.dart';
 import '../../account/data/account_repository.dart';
 import '../data/models.dart';
 import '../data/policy_repository.dart';
+import 'policy_detail_screen.dart';
 import '../../../core/locale.dart';
 
 enum PolicyFormMode { verify, manual, edit }
@@ -28,7 +29,11 @@ class PolicyFormScreen extends ConsumerWidget {
     return AsyncValueView(
       value: policy,
       onRetry: () => ref.invalidate(policyProvider(policyId!)),
-      data: (p) => _PolicyForm(mode: mode, policy: p),
+      // A "ready to review" notification keeps linking to /verify after the policy is confirmed: show the policy
+      // itself then, not a second Confirm button.
+      data: (p) => mode == PolicyFormMode.verify && p.verified
+          ? PolicyDetailScreen(policyId: p.id)
+          : _PolicyForm(mode: mode, policy: p),
     );
   }
 }
