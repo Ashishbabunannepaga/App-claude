@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Tokens live only in the platform keystore (iOS Keychain / Android Keystore).
 class TokenStorage {
@@ -7,6 +9,8 @@ class TokenStorage {
   final FlutterSecureStorage _storage;
   static const _access = 'access_token';
   static const _refresh = 'refresh_token';
+  @visibleForTesting
+  static const installMarker = 'installed_v1';
 
   Future<String?> get accessToken => _storage.read(key: _access);
   Future<String?> get refreshToken => _storage.read(key: _refresh);
@@ -19,5 +23,20 @@ class TokenStorage {
   Future<void> clear() async {
     await _storage.delete(key: _access);
     await _storage.delete(key: _refresh);
+  }
+
+  /// iOS keeps Keychain items after the app is deleted, so a reinstall (or a new owner of a second-hand phone
+  /// restored from backup) would open signed in to the old account. Shared preferences are deleted with the app,
+  /// so a missing marker means a fresh install: drop any tokens left behind, then set the marker.
+  Future<void> clearIfFreshInstall(SharedPreferences prefs) async {
+    if (prefs.getBool(installMarker) ?? false) return;
+    try {
+      await clear();
+    } catch (e) {
+      // The Keychain can be unavailable for a moment (e.g. before first unlock). Try again next launch.
+      debugPrint('Could not clear old sign-in: $e');
+      return;
+    }
+    await prefs.setBool(installMarker, true);
   }
 }
