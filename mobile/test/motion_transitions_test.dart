@@ -265,6 +265,28 @@ void main() {
       expect(tester.hasRunningAnimations, isFalse);
     });
 
+    testWidgets('a keyed card that already turned does not turn again when rebuilt on the same page', (tester) async {
+      Widget page(bool show) => MaterialApp(
+        home: Scaffold(
+          body: show
+              ? const TurnInCard(
+                  key: ValueKey('card-1'),
+                  front: SizedBox(height: 100, child: Text('front')),
+                  back: Text('back'),
+                )
+              : const SizedBox(),
+        ),
+      );
+      await tester.pumpWidget(page(true));
+      expect(find.text('back'), findsOneWidget);
+      await tester.pumpAndSettle();
+      // Dropped (as a lazy list does off screen) and built again: it shows its front straight away.
+      await tester.pumpWidget(page(false));
+      await tester.pumpWidget(page(true));
+      expect(find.text('back'), findsNothing);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
     test('turn angle runs from -180 degrees to flat', () {
       expect(turnAngleFor(0), closeTo(-math.pi, 1e-9));
       expect(turnAngleFor(1), 0);

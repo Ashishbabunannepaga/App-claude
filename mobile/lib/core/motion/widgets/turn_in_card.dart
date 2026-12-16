@@ -11,7 +11,8 @@ import '../motion_tokens.dart';
 ///
 /// The front sizes the card and is always in the semantics tree, so screen readers read the card from the first
 /// frame; the back is decoration and is excluded. Taps are ignored only while the card is turning (under a
-/// second). With reduced motion, or with [animate] false, the front shows at once and never tilts.
+/// second). With reduced motion, or with [animate] false, the front shows at once and never tilts. Give the card a
+/// key and it turns only once per page, even if a lazy list rebuilds it after it scrolled away.
 ///
 /// Pure transform: a perspective [Matrix4] (see [MotionDistances.perspective]) on a [Transform]; no packages and
 /// no extra layout.
@@ -53,8 +54,18 @@ class _TurnInCardState extends State<TurnInCard> with SingleTickerProviderStateM
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (widget.animate && !reduceMotionOf(context)) _c.forward(from: 0);
+    // A lazy list drops cards that scroll far off screen and rebuilds them on the way back; a card that has
+    // already turned on this page stays turned (remembered per route by its key, when it has one).
+    final storage = PageStorage.maybeOf(context);
+    final id = widget.key;
+    if (id != null && storage?.readState(context, identifier: _storageId(id)) == true) return;
+    if (widget.animate && !reduceMotionOf(context)) {
+      _c.forward(from: 0);
+      if (id != null) storage?.writeState(context, true, identifier: _storageId(id));
+    }
   }
+
+  static Object _storageId(Key key) => ('TurnInCard', key);
 
   @override
   void dispose() {
