@@ -58,7 +58,7 @@ def test_channel_sender_routes_by_identifier(monkeypatch):
 
 
 def _whatsapp() -> WhatsAppOtpSender:
-    return WhatsAppOtpSender("10987654321", "secret-token", "capitup_login_code", "en_US", "v27.0")
+    return WhatsAppOtpSender("10987654321", "secret-token", "capitup_login_code", "en", "v27.0")
 
 
 def test_whatsapp_sends_the_authentication_template(monkeypatch):
@@ -76,12 +76,38 @@ def test_whatsapp_sends_the_authentication_template(monkeypatch):
     assert headers == {"Authorization": "Bearer secret-token"}
     assert body["to"] == "919876543210" and body["type"] == "template"
     template = body["template"]
-    assert template["name"] == "capitup_login_code" and template["language"] == {"code": "en_US"}
+    assert template["name"] == "capitup_login_code" and template["language"] == {"code": "en"}
     # The code goes in the body and in the copy-code button (Meta's authentication-template payload).
     assert template["components"] == [
         {"type": "body", "parameters": [{"type": "text", "text": "123456"}]},
         {"type": "button", "sub_type": "url", "index": "0", "parameters": [{"type": "text", "text": "123456"}]},
     ]
+
+
+def test_template_language_defaults_to_the_approved_template():
+    # Meta matches the language code exactly: our capitup_login_code template is approved as "en", so "en_US"
+    # would make every send fail with "template does not exist in en_US".
+    assert Settings.model_fields["whatsapp_template_language"].default == "en"
+
+
+def test_store_review_login_sends_nothing(client, monkeypatch):
+    # Play and App Store reviewers sign in with a fixed number and code; no WhatsApp message may go out for it.
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "review_login_identifier", "+910000000001")
+    monkeypatch.setattr(get_settings(), "review_login_code", "246810")
+
+    class Refuse:
+        def send(self, identifier, code):
+            raise AssertionError("the review login must not send a code")
+
+    from app.services import auth_service
+
+    monkeypatch.setattr(auth_service, "get_otp_sender", lambda: Refuse())
+    r = client.post("/api/v1/auth/otp/request", json={"identifier": "+910000000001"})
+    assert r.status_code == 200, r.text
+    r = client.post("/api/v1/auth/otp/verify", json={"identifier": "+910000000001", "code": "246810", "consent": True})
+    assert r.status_code == 200, r.text
 
 
 def test_whatsapp_refusal_is_a_friendly_error_without_the_number(monkeypatch, caplog):

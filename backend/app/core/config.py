@@ -43,7 +43,8 @@ class Settings(BaseSettings):
     whatsapp_phone_number_id: str | None = None
     whatsapp_access_token: str | None = None  # permanent system-user token, from the secrets manager
     whatsapp_template_name: str | None = None
-    whatsapp_template_language: str = "en_US"  # must match the approved template's language exactly
+    # Must match the approved template's language code exactly: capitup_login_code is "en", not "en_US".
+    whatsapp_template_language: str = "en"
     whatsapp_api_version: str = "v27.0"
     email_sender: Literal["console", "smtp"] = "console"
     smtp_host: str | None = None

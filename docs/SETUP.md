@@ -167,7 +167,8 @@ section 5 the account is `9876543210`.
 
 **Real WhatsApp and email codes (optional):** set these in `backend\.env` (names and comments in `.env.example`):
 1. WhatsApp: `WHATSAPP_SENDER=meta`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_TEMPLATE_NAME` and
-   `WHATSAPP_TEMPLATE_LANGUAGE`. The template must be an approved **AUTHENTICATION** template with a **Copy code**
+   `WHATSAPP_TEMPLATE_LANGUAGE` (default `en`; it must be the template's language code exactly, and our
+   `capitup_login_code` template is `en`, not `en_US`). The template must be an approved **AUTHENTICATION** template with a **Copy code**
    button (WhatsApp Manager → Message templates). Meta's free test number only delivers to up to 5 numbers you add
    in the Meta app dashboard, so add your own phone there first.
 2. Email: `EMAIL_SENDER=smtp`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY` (`starttls` on 587, `ssl` on 465),
