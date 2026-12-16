@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/network/api_exception.dart';
+import '../auth/data/auth_controller.dart';
 
 /// good · limited · missing · info · unknown
 class CoverageRow {
@@ -204,7 +205,10 @@ class CoverageRepository {
   });
 }
 
-final coverageRepositoryProvider = Provider<CoverageRepository>((ref) => CoverageRepository(ref.watch(dioProvider)));
+final coverageRepositoryProvider = Provider<CoverageRepository>((ref) {
+  ref.watch(sessionUserIdProvider);
+  return CoverageRepository(ref.watch(dioProvider));
+});
 
 final coverageReportProvider = FutureProvider.autoDispose.family<CoverageReport, String>(
   (ref, policyId) => ref.watch(coverageRepositoryProvider).report(policyId),
