@@ -100,3 +100,35 @@ jobs:
           --dart-define=API_BASE_URL=https://api.example.org/api/v1
           --dart-define=SUPPORT_EMAIL=support@capitup.test
           --dart-define=GRIEVANCE_OFFICER="CI check, grievance@capitup.test"
+
+  # Nothing on the Windows dev PC can build iOS. This job builds the real iOS app (unsigned) on a Mac runner so
+  # Xcode, CocoaPods/Swift Package, plugin and Info.plist problems show up on the pull request, not on release day.
+  # macOS minutes are free while the repo is public; on a private repo they count at a premium rate.
+  ios-build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.6"
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Release build with production settings, unsigned
+        run: >-
+          flutter build ios --release --no-codesign
+          --dart-define=ENV=production
+          --dart-define=API_BASE_URL=https://api.example.org/api/v1
+          --dart-define=SUPPORT_EMAIL=support@capitup.test
+          --dart-define=GRIEVANCE_OFFICER="CI check, grievance@capitup.test"
+      - name: Files the build generated that should be committed
+        if: always()
+        run: |
+          git status --porcelain -- ios
+          if [ -f ios/Podfile ]; then echo "--- ios/Podfile"; cat ios/Podfile; fi
+          if [ -f ios/Podfile.lock ]; then echo "--- ios/Podfile.lock (head)"; head -40 ios/Podfile.lock; fi
+          git diff -- ios | head -200
