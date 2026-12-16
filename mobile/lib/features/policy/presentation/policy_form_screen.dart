@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/navigation.dart';
 import '../../../core/widgets/async_states.dart';
 import '../../account/data/account_repository.dart';
 import '../data/models.dart';
@@ -129,7 +130,7 @@ class _PolicyFormState extends ConsumerState<_PolicyForm> {
       if (widget.mode == PolicyFormMode.edit) {
         context.pop();
       } else {
-        context.go('/policy/${saved.id}');
+        openAddedPolicy(context, saved.id);
       }
     } on ApiException catch (e) {
       setState(() => _error = e.fields.isNotEmpty ? e.fields.values.first : e.message);
