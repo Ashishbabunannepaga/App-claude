@@ -1600,6 +1600,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get statusExpired => 'खत्म हो गई';
 
   @override
+  String get daysUnit => 'दिन';
+
+  @override
   String get datesMissing => 'तारीखें नहीं हैं';
 
   @override

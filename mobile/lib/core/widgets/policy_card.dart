@@ -155,7 +155,10 @@ class _ValidityRing extends StatelessWidget {
                       color: urgent ? AppColors.warningText : AppColors.textPrimary,
                     ),
                   ),
-                  Text('days', style: TextStyle(fontSize: 9, height: 1.1, color: AppColors.textSecondary)),
+                  Text(
+                    context.l10n.daysUnit,
+                    style: TextStyle(fontSize: 9, height: 1.1, color: AppColors.textSecondary),
+                  ),
                 ],
               ),
             ),
