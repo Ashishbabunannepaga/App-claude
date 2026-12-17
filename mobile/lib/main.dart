@@ -9,6 +9,7 @@ import 'core/config/env.dart';
 import 'core/observability.dart';
 import 'core/push/push_service.dart';
 import 'core/security/app_lock.dart';
+import 'core/storage/token_storage.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +24,7 @@ Future<void> main() async {
   await initializeDateFormatting('en_IN');
   await Env.discoverDevBackend(); // development only: find the PC's backend without --dart-define
   final prefs = await SharedPreferences.getInstance();
+  await TokenStorage().clearIfFreshInstall(prefs); // iOS: a reinstall must not reopen the old account
   await PushService.init();
   runApp(ProviderScope(overrides: [sharedPrefsProvider.overrideWithValue(prefs)], child: const InsureApp()));
 }

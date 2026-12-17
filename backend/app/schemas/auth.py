@@ -23,6 +23,16 @@ class OtpVerify(BaseModel):
     contact_consent: bool = Field(False, description="Optional, separate: CapitUp may contact me (new users only)")
 
 
+class WebDeletionRequest(BaseModel):
+    identifier: str = Field(min_length=5, max_length=320, description="Mobile number or email of the account")
+    code: str = Field(pattern=r"^\d{6}$", description="Login code from POST /auth/otp/request")
+
+
+class WebDeletionOut(BaseModel):
+    status: Literal["scheduled"] = "scheduled"
+    days_until_erased: int
+
+
 class RefreshRequest(BaseModel):
     refresh_token: str = Field(min_length=20, max_length=200)
 
