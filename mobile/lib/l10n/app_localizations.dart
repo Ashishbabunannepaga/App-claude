@@ -2948,6 +2948,12 @@ abstract class AppLocalizations {
   /// **'Expired'**
   String get statusExpired;
 
+  /// Tiny unit label under the number of days left in a policy's validity ring
+  ///
+  /// In en, this message translates to:
+  /// **'days'**
+  String get daysUnit;
+
   /// No description provided for @datesMissing.
   ///
   /// In en, this message translates to:
