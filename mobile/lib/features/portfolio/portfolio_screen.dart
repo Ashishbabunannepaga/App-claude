@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../core/motion/widgets/glide_choice_chips.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/async_states.dart';
 import '../../core/widgets/policy_card.dart';
@@ -57,22 +58,13 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
               children: [
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final t in [null, 'health', 'life', 'motor', 'other'])
-                        Padding(
-                          padding: const EdgeInsets.only(right: AppSpacing.sm),
-                          child: ChoiceChip(
-                            label: Text(
-                              t == null
-                                  ? context.l10n.allWithCount(all.length)
-                                  : '${policyTypeLabel(t)} (${all.where((p) => p.policyType == t).length})',
-                            ),
-                            selected: _filter == t,
-                            onSelected: (_) => setState(() => _filter = t),
-                          ),
-                        ),
-                    ],
+                  child: GlideChoiceChips<String?>(
+                    values: const [null, 'health', 'life', 'motor', 'other'],
+                    selected: _filter,
+                    labelOf: (t) => t == null
+                        ? context.l10n.allWithCount(all.length)
+                        : '${policyTypeLabel(t)} (${all.where((p) => p.policyType == t).length})',
+                    onSelected: (t) => setState(() => _filter = t),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insureiq/app/theme/app_theme.dart';
+import 'package:insureiq/core/motion/widgets/squash_switch.dart';
 import 'package:insureiq/core/security/app_lock.dart';
 import 'package:insureiq/features/account/presentation/settings_screens.dart';
 import 'package:insureiq/features/auth/data/auth_controller.dart';
@@ -94,11 +95,11 @@ void main() {
       overrides: [authControllerProvider.overrideWith(() => controller)],
     );
     await tester.scrollUntilVisible(find.byKey(const Key('contact-consent-switch')), 100);
-    expect(tester.widget<SwitchListTile>(find.byKey(const Key('contact-consent-switch'))).value, isFalse);
+    expect(tester.widget<MotionSwitchTile>(find.byKey(const Key('contact-consent-switch'))).value, isFalse);
 
     await tester.tap(find.byKey(const Key('contact-consent-switch')));
     await tester.pumpAndSettle();
     expect(controller.changes.last, {'contact_consent': true});
-    expect(tester.widget<SwitchListTile>(find.byKey(const Key('contact-consent-switch'))).value, isTrue);
+    expect(tester.widget<MotionSwitchTile>(find.byKey(const Key('contact-consent-switch'))).value, isTrue);
   });
 }

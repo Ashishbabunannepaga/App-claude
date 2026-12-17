@@ -523,6 +523,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get delete => 'Delete';
 
   @override
+  String get holdToConfirmHint => 'Press and hold the button to confirm.';
+
+  @override
   String get editDetails => 'Edit details';
 
   @override

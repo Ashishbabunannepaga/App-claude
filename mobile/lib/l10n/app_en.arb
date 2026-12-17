@@ -227,6 +227,7 @@
   "deletePolicyQ": "Delete this policy?",
   "deletePolicyBody": "The policy, its document and your questions about it will be permanently deleted.",
   "delete": "Delete",
+  "holdToConfirmHint": "Press and hold the button to confirm.",
   "editDetails": "Edit details",
   "viewDocument": "View document",
   "deletePolicy": "Delete policy",
