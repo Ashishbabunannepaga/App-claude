@@ -14,6 +14,11 @@ class AppColors {
   // background (hero, gold-button text) in both themes.
   static const ink = Color(0xFF0B2B2E);
 
+  /// Emergency panel red, the same in both themes so white text on it always meets AA. The 112/108 call
+  /// buttons on it are white in both themes, so their text uses the fixed [emergency] and [ink] colours.
+  static const emergency = Color(0xFFB42318);
+  static const emergencyDeep = Color(0xFF8E1B1F);
+
   /// Teal for text, icons, outlines and Material buttons (lighter in dark mode, where buttons carry [ink] text).
   static Color get primary => _c(const Color(0xFF0B7A75), const Color(0xFF4FC3B9));
 
