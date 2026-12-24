@@ -127,8 +127,10 @@ class _ValidityRing extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = urgent ? AppColors.warning : AppColors.primary;
     final d = days ?? 0;
+    // A policy past its end date has a negative day count; show it as expired, never as "-12 days".
+    final expired = d < 0;
     return Semantics(
-      label: d > 0 ? context.l10n.daysLeft(d) : context.l10n.statusExpired,
+      label: expired ? context.l10n.statusExpired : context.l10n.daysLeft(d),
       child: SizedBox(
         width: 60,
         height: 60,
@@ -143,21 +145,26 @@ class _ValidityRing extends StatelessWidget {
               color: color,
             ),
             ExcludeSemantics(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    d > 99 ? '99+' : '$d',
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.05,
-                      fontWeight: FontWeight.w800,
-                      color: urgent ? AppColors.warningText : AppColors.textPrimary,
+              child: expired
+                  ? Icon(Icons.event_busy_rounded, size: 22, color: AppColors.errorText)
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          d > 99 ? '99+' : '$d',
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.05,
+                            fontWeight: FontWeight.w800,
+                            color: urgent ? AppColors.warningText : AppColors.textPrimary,
+                          ),
+                        ),
+                        Text(
+                          context.l10n.daysUnit,
+                          style: TextStyle(fontSize: 9, height: 1.1, color: AppColors.textSecondary),
+                        ),
+                      ],
                     ),
-                  ),
-                  Text('days', style: TextStyle(fontSize: 9, height: 1.1, color: AppColors.textSecondary)),
-                ],
-              ),
             ),
           ],
         ),
