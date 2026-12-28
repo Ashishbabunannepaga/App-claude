@@ -1,5 +1,22 @@
 # Builds an installable Android APK you can download from the Actions tab — no Android Studio needed.
 # Run it from GitHub: Actions → "Android APK" → Run workflow → enter your backend URL.
+# Tick "Send to testers" to also send the build to the team's phones through Firebase App Distribution
+# (no Play Console account needed). Testers get an email and install from the Firebase tester app.
+#
+# For "Send to testers" (Settings > Secrets and variables > Actions):
+#   Secret   FIREBASE_SERVICE_ACCOUNT_JSON  Key file of a Google Cloud service account with the role
+#                                           "Firebase App Distribution Admin" (Google Cloud console > IAM)
+#   Secret   FIREBASE_DEFINES_JSON          Full text of mobile/firebase.json (copy firebase.example.json and fill
+#                                           in the Android app); also turns on push in the build. Same secret
+#                                           as the iOS TestFlight workflow.
+#   Variable FIREBASE_TESTER_GROUPS         Group alias(es) from Firebase console > App Distribution > Testers &
+#                                           Groups, comma-separated, e.g. capitup-staff
+#
+# Optional, strongly recommended (same page, Secrets). Without them every run signs with a fresh debug key, so
+# testers must uninstall the previous build before installing a new one. With them every build has the same
+# signature, and the same key becomes the Play upload key later:
+#   ANDROID_UPLOAD_KEYSTORE_BASE64  base64 of the upload .jks file
+#   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 name: Android APK
 
 on:
@@ -8,6 +25,17 @@ on:
       api_base_url:
         description: "Backend URL the app should use, e.g. https://api.example.com/api/v1"
         required: true
+      send_to_testers:
+        description: "Also send this build to testers through Firebase App Distribution"
+        type: boolean
+        default: false
+      release_notes:
+        description: "What testers should check in this build (shown in their email)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
 
 jobs:
   apk:
@@ -15,7 +43,31 @@ jobs:
     defaults:
       run:
         working-directory: mobile
+    env:
+      FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      FIREBASE_DEFINES_JSON: ${{ secrets.FIREBASE_DEFINES_JSON }}
+      FIREBASE_TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS }}
+      ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
+      - name: Check the secrets and variables for "Send to testers" are set
+        if: inputs.send_to_testers
+        working-directory: .
+        run: |
+          missing=""
+          for v in FIREBASE_SERVICE_ACCOUNT_JSON FIREBASE_DEFINES_JSON FIREBASE_TESTER_GROUPS; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing:$missing (see the top of .github/workflows/android-apk.yml)"
+            exit 1
+          fi
+          if ! printf '%s' "$FIREBASE_DEFINES_JSON" | jq -e '.FIREBASE_ANDROID_APP_ID | strings | test("^1:[0-9]+:android:[0-9a-f]+$")' > /dev/null; then
+            echo "::error::FIREBASE_DEFINES_JSON has no valid FIREBASE_ANDROID_APP_ID (1:<project number>:android:<id>)"
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
@@ -28,11 +80,63 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter test
-      # Release build signed with the debug key: fine for testing on your own phones.
-      # For the Play Store, add an upload keystore (see docs/01-technical-blueprint.md §16).
-      - run: flutter build apk --release --dart-define=API_BASE_URL=${{ inputs.api_base_url }} --dart-define=ENV=staging
+      - name: Use the upload key if it is set (same signature on every build)
+        run: |
+          if [ -z "$ANDROID_UPLOAD_KEYSTORE_BASE64" ]; then
+            echo "::warning::No upload key set, so this build is signed with this run's debug key. Testers must uninstall the previous build first."
+            exit 0
+          fi
+          for v in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            [ -n "${!v}" ] || { echo "::error::ANDROID_UPLOAD_KEYSTORE_BASE64 is set but $v is missing"; exit 1; }
+          done
+          printf '%s' "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/upload.jks"
+            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "keyPassword=$ANDROID_KEY_PASSWORD"
+          } > android/key.properties
+      - name: Write the Firebase settings (runner temp only)
+        if: env.FIREBASE_DEFINES_JSON != ''
+        run: printf '%s' "$FIREBASE_DEFINES_JSON" > "$RUNNER_TEMP/firebase.json"
+      # Release build for testing on the team's phones. For the Play Store, use the upload key above
+      # (see docs/01-technical-blueprint.md §16). Build number = run number, so each tester build is newer.
+      - name: Build the APK
+        env:
+          API_BASE_URL: ${{ inputs.api_base_url }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          defines=()
+          if [ -f "$RUNNER_TEMP/firebase.json" ]; then defines+=(--dart-define-from-file="$RUNNER_TEMP/firebase.json"); fi
+          flutter build apk --release \
+            --build-number="$BUILD_NUMBER" \
+            --dart-define=API_BASE_URL="$API_BASE_URL" \
+            --dart-define=ENV=staging \
+            "${defines[@]}"
       - uses: actions/upload-artifact@v4
         with:
           name: insureiq-apk
           path: mobile/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14
+      - uses: actions/setup-node@v4
+        if: inputs.send_to_testers
+        with:
+          node-version: "22"
+      - name: Send to testers (Firebase App Distribution)
+        if: inputs.send_to_testers
+        env:
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          app_id=$(jq -r '.FIREBASE_ANDROID_APP_ID' "$RUNNER_TEMP/firebase.json")
+          notes="${RELEASE_NOTES:-Test build $BUILD_NUMBER from $GITHUB_REF_NAME (${GITHUB_SHA::7})}"
+          npx --yes firebase-tools@16 appdistribution:distribute build/app/outputs/flutter-apk/app-release.apk \
+            --app "$app_id" \
+            --groups "$FIREBASE_TESTER_GROUPS" \
+            --release-notes "$notes"
+      - name: Remove the keys
+        if: always()
+        working-directory: .
+        run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/firebase.json" "$RUNNER_TEMP/firebase-sa.json" mobile/android/key.properties

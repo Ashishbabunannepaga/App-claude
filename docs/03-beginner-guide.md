@@ -104,6 +104,21 @@ GitHub → repository → **Actions** → *Android APK* → **Run workflow** →
 open the run → download **insureiq-apk** → copy the `.apk` to an Android phone → open it
 (allow "install unknown apps"). This needs a backend reachable from the internet (see §10).
 
+### Send a build to the team's phones (Firebase App Distribution)
+Same workflow, but tick **Send to testers**. Every tester in the Firebase group gets an email and installs
+from the Firebase tester app; no Play Console account and no cable needed. One-time setup (secrets and the
+tester group) is listed at the top of `.github/workflows/android-apk.yml`. Set the upload-key secrets too,
+otherwise each build is signed with a new debug key and testers must uninstall the old build first.
+
+One-time upload key, on any PC with Java (keep the file and passwords somewhere safe, never in the repo):
+```
+keytool -genkey -v -keystore capitup-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+PowerShell, to copy it for the `ANDROID_UPLOAD_KEYSTORE_BASE64` secret:
+```
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("capitup-upload.jks")) | Set-Clipboard
+```
+
 ### iPhone
 Requires a Mac with Xcode: `cd mobile && open ios/Runner.xcworkspace`, choose your Apple ID under
 *Signing & Capabilities*, plug in the iPhone, press ▶. For testers without a cable, use **TestFlight**
