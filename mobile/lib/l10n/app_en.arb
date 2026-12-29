@@ -830,6 +830,8 @@
     }
   },
   "statusExpired": "Expired",
+  "daysUnit": "days",
+  "@daysUnit": {"description": "Tiny unit label under the number of days left in a policy's validity ring"},
   "datesMissing": "Dates missing",
   "daysLeft": "{days, plural, =1{1 day left} other{{days} days left}}",
   "@daysLeft": {
