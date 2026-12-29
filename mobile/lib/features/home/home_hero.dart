@@ -20,13 +20,16 @@ import '../policy/data/policy_repository.dart';
 /// Everyday situations the hero cycles through. Each one is answered by the coverage report.
 List<String> heroScenarios(AppLocalizations t) => [t.hero1, t.hero2, t.hero3, t.hero4, t.hero5];
 
+const noPolicy = '';
+
 /// Picks one of the user's policies (skipping the sheet when there is only one) and returns its id.
 /// [types] limits the choice, e.g. {'life'} for nominees.
+/// Returns [noPolicy] when there is nothing to pick, and null when the sheet is closed without a choice.
 Future<String?> pickPolicy(BuildContext context, WidgetRef ref, {Set<String>? types, String? title}) async {
   final all = (ref.read(policiesProvider).value ?? const <Policy>[])
       .where((p) => p.verified && p.policyType != 'other' && (types == null || types.contains(p.policyType)))
       .toList();
-  if (all.isEmpty) return null;
+  if (all.isEmpty) return noPolicy;
   if (all.length == 1) return all.first.id;
   return showModalBottomSheet<String>(
     context: context,
@@ -90,8 +93,8 @@ class _HomeHeroState extends ConsumerState<HomeHero> {
 
   Future<void> _openReport() async {
     final id = await pickPolicy(context, ref);
-    if (!mounted) return;
-    id == null ? context.go('/portfolio') : context.push('/policy/$id/report');
+    if (!mounted || id == null) return;
+    id == noPolicy ? context.go('/portfolio') : context.push('/policy/$id/report');
   }
 
   @override
@@ -226,8 +229,8 @@ class AskBar extends ConsumerWidget {
     semanticLabel: context.l10n.askAboutYourCover,
     onTap: () async {
       final id = await pickPolicy(context, ref, title: context.l10n.askWhichPolicy);
-      if (!context.mounted) return;
-      if (id == null) {
+      if (!context.mounted || id == null) return;
+      if (id == noPolicy) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.addPolicyFirst)));
         return;
       }

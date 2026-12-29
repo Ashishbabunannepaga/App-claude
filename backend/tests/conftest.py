@@ -11,6 +11,10 @@ os.environ.update(
     LOCAL_STORAGE_PATH=tempfile.mkdtemp(prefix="insureiq-test-"),
     WHATSAPP_SENDER="console",
     EMAIL_SENDER="console",
+    # A developer's .env may hold real AI keys, and missing Tesseract falls back to them: tests never call out.
+    ANTHROPIC_API_KEY="",
+    OPENAI_API_KEY="",
+    GEMINI_API_KEY="",
     REVIEW_LOGIN_IDENTIFIER="",  # a developer's .env may set the store-review login; tests use real codes
     OTP_RESEND_COOLDOWN_SECONDS="0",
 )

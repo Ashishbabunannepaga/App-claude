@@ -25,7 +25,7 @@ Policy _policy(String id, String insurer) => Policy.fromJson({
 });
 
 /// Home inside the real tab shell, so the floating nav bar is there.
-Widget _app(SharedPreferences prefs) {
+Widget _app(SharedPreferences prefs, List<Policy> policies) {
   final router = GoRouter(
     routes: [
       StatefulShellRoute.indexedStack(
@@ -43,7 +43,7 @@ Widget _app(SharedPreferences prefs) {
   return ProviderScope(
     overrides: [
       sharedPrefsProvider.overrideWithValue(prefs),
-      policiesProvider.overrideWith((ref) async => [_policy('1', 'Star Health'), _policy('2', 'Care Health')]),
+      policiesProvider.overrideWith((ref) async => policies),
       unreadCountProvider.overrideWith((ref) async => 3),
       portfolioProvider.overrideWith(
         (ref) async => PortfolioSummary.fromJson({
@@ -77,12 +77,14 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-Future<void> _open(WidgetTester tester) async {
+Future<void> _open(WidgetTester tester, {List<Policy>? policies}) async {
   tester.view.physicalSize = const Size(412, 915);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({});
-  await tester.pumpWidget(_app(await SharedPreferences.getInstance()));
+  await tester.pumpWidget(
+    _app(await SharedPreferences.getInstance(), policies ?? [_policy('1', 'Star Health'), _policy('2', 'Care Health')]),
+  );
   await _settle(tester);
 }
 
@@ -114,5 +116,25 @@ void main() {
     await tester.tap(find.text('Care Health').last);
     await _settle(tester);
     expect(find.text('report 2'), findsOneWidget);
+  });
+
+  testWidgets('closing the policy picker without a choice does nothing', (tester) async {
+    await _open(tester);
+    for (final tile in ['Coverage report', 'Ask AI']) {
+      await tester.tap(find.text(tile));
+      await _settle(tester);
+      await tester.tapAt(const Offset(10, 10));
+      await _settle(tester);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.textContaining('report '), findsNothing);
+    }
+  });
+
+  testWidgets('with no policies, Ask AI still says to add one', (tester) async {
+    await _open(tester, policies: []);
+    await tester.tap(find.text('Ask AI'));
+    await _settle(tester);
+    expect(find.text('Add a policy first, then you can ask questions about it.'), findsOneWidget);
   });
 }
