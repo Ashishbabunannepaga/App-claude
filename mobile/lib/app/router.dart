@@ -48,6 +48,21 @@ Page<void> _page(GoRouterState s, Widget child) => MaterialPage<void>(
   child: child,
 );
 
+/// Shown while the saved session is opened, and offers a retry when the server can't be reached.
+class SplashScreen extends ConsumerWidget {
+  const SplashScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authControllerProvider);
+    return Scaffold(
+      body: auth.status == AuthStatus.unreachable
+          ? ErrorView(error: auth.error!, onRetry: () => ref.read(authControllerProvider.notifier).retry())
+          : const LoadingView(),
+    );
+  }
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
   ref.listen(authControllerProvider, (_, _) => refresh.value++);
@@ -63,7 +78,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final onAuthPage = loc == '/login' || loc == '/otp' || loc == '/welcome';
       final onboarded = ref.read(onboardingDoneProvider);
       return switch (auth.status) {
-        AuthStatus.unknown => loc == '/splash' ? null : '/splash',
+        AuthStatus.unknown || AuthStatus.unreachable => loc == '/splash' ? null : '/splash',
         AuthStatus.signedOut when !onboarded => loc == '/welcome' ? null : '/welcome',
         AuthStatus.signedOut => (onAuthPage && loc != '/welcome') ? null : '/login',
         AuthStatus.signedIn when auth.needsProfile => loc == '/profile-setup' ? null : '/profile-setup',
@@ -71,10 +86,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       };
     },
     routes: [
-      GoRoute(
-        path: '/splash',
-        pageBuilder: (_, s) => _page(s, const Scaffold(body: LoadingView())),
-      ),
+      GoRoute(path: '/splash', pageBuilder: (_, s) => _page(s, const SplashScreen())),
       GoRoute(path: '/welcome', pageBuilder: (_, s) => _page(s, const OnboardingScreen())),
       GoRoute(path: '/login', pageBuilder: (_, s) => _page(s, const LoginScreen())),
       GoRoute(
