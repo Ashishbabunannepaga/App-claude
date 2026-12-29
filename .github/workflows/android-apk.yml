@@ -43,18 +43,15 @@ jobs:
     defaults:
       run:
         working-directory: mobile
-    env:
-      FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-      FIREBASE_DEFINES_JSON: ${{ secrets.FIREBASE_DEFINES_JSON }}
-      FIREBASE_TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS }}
-      ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - name: Check the secrets and variables for "Send to testers" are set
         if: inputs.send_to_testers
         working-directory: .
+        # Secrets go only to the steps that use them, so other actions and packages never see them.
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_DEFINES_JSON: ${{ secrets.FIREBASE_DEFINES_JSON }}
+          FIREBASE_TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS }}
         run: |
           missing=""
           for v in FIREBASE_SERVICE_ACCOUNT_JSON FIREBASE_DEFINES_JSON FIREBASE_TESTER_GROUPS; do
@@ -81,6 +78,11 @@ jobs:
       - run: flutter pub get
       - run: flutter test
       - name: Use the upload key if it is set (same signature on every build)
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -z "$ANDROID_UPLOAD_KEYSTORE_BASE64" ]; then
             echo "::warning::No upload key set, so this build is signed with this run's debug key. Testers must uninstall the previous build first."
@@ -97,8 +99,10 @@ jobs:
             echo "keyPassword=$ANDROID_KEY_PASSWORD"
           } > android/key.properties
       - name: Write the Firebase settings (runner temp only)
-        if: env.FIREBASE_DEFINES_JSON != ''
-        run: printf '%s' "$FIREBASE_DEFINES_JSON" > "$RUNNER_TEMP/firebase.json"
+        env:
+          FIREBASE_DEFINES_JSON: ${{ secrets.FIREBASE_DEFINES_JSON }}
+        run: |
+          if [ -n "$FIREBASE_DEFINES_JSON" ]; then printf '%s' "$FIREBASE_DEFINES_JSON" > "$RUNNER_TEMP/firebase.json"; fi
       # Release build for testing on the team's phones. For the Play Store, use the upload key above
       # (see docs/01-technical-blueprint.md §16). Build number = run number, so each tester build is newer.
       - name: Build the APK
@@ -125,6 +129,8 @@ jobs:
       - name: Send to testers (Firebase App Distribution)
         if: inputs.send_to_testers
         env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS }}
           RELEASE_NOTES: ${{ inputs.release_notes }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
