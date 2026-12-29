@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/locale.dart';
 import '../core/widgets/async_states.dart';
 import '../features/account/presentation/family_screen.dart';
 import '../features/account/presentation/notifications_screen.dart';
@@ -57,7 +58,23 @@ class SplashScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     return Scaffold(
       body: auth.status == AuthStatus.unreachable
-          ? ErrorView(error: auth.error!, onRetry: () => ref.read(authControllerProvider.notifier).retry())
+          ? Column(
+              children: [
+                Expanded(
+                  child: ErrorView(
+                    error: auth.error!,
+                    onRetry: () => ref.read(authControllerProvider.notifier).retry(),
+                  ),
+                ),
+                // The way out if the problem never clears.
+                SafeArea(
+                  child: TextButton(
+                    onPressed: () => ref.read(authControllerProvider.notifier).logout(),
+                    child: Text(context.l10n.logOut),
+                  ),
+                ),
+              ],
+            )
           : const LoadingView(),
     );
   }

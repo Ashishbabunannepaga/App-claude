@@ -21,6 +21,11 @@ class _Repo implements AuthRepository {
     return AppUser(id: 'u1', fullName: 'Asha', phone: '+919000000001');
   }
 
+  bool loggedOut = false;
+
+  @override
+  Future<void> logout() async => loggedOut = true;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -64,6 +69,29 @@ void main() {
     expect(repo.calls, 2);
     expect(find.byType(SplashScreen), findsNothing);
     expect(container.read(routerProvider).routerDelegate.currentConfiguration.uri.path, '/');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('if the problem never clears, Log out leads to the login screen', (tester) async {
+    final repo = _Repo()..failure = ApiException('error', 'Something went wrong', statusCode: 500);
+    final container = await _container(repo);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          routerConfig: container.read(routerProvider),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Log out'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(repo.loggedOut, isTrue);
+    expect(container.read(routerProvider).routerDelegate.currentConfiguration.uri.path, '/login');
     await tester.pumpWidget(const SizedBox());
   });
 
