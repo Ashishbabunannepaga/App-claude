@@ -251,8 +251,8 @@ class _Services extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     Future<void> withPolicy(String suffix, {Set<String>? types, required String empty}) async {
       final id = await pickPolicy(context, ref, types: types);
-      if (!context.mounted) return;
-      if (id == null) {
+      if (!context.mounted || id == null) return;
+      if (id == noPolicy) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(empty)));
         return;
       }
@@ -273,8 +273,8 @@ class _Services extends ConsumerWidget {
         color: AppColors.motor,
         onTap: () async {
           final id = await pickPolicy(context, ref);
-          if (!context.mounted) return;
-          id == null ? context.push('/report/sample') : context.push('/policy/$id/report');
+          if (!context.mounted || id == null) return;
+          id == noPolicy ? context.push('/report/sample') : context.push('/policy/$id/report');
         },
       ),
       ServiceTile(
