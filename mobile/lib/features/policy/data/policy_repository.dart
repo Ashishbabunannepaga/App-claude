@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/env.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
+import '../../auth/data/auth_controller.dart';
 import 'models.dart';
 
 class PolicyRepository {
@@ -160,7 +161,10 @@ class PolicyRepository {
   });
 }
 
-final policyRepositoryProvider = Provider<PolicyRepository>((ref) => PolicyRepository(ref.watch(dioProvider)));
+final policyRepositoryProvider = Provider<PolicyRepository>((ref) {
+  ref.watch(sessionUserIdProvider);
+  return PolicyRepository(ref.watch(dioProvider));
+});
 
 final policiesProvider = FutureProvider<List<Policy>>((ref) => ref.watch(policyRepositoryProvider).list());
 

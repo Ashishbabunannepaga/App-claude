@@ -219,6 +219,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get family => 'परिवार';
 
   @override
+  String get familyMembers => 'परिवार के सदस्य';
+
+  @override
   String get nominees => 'नॉमिनी';
 
   @override
@@ -520,6 +523,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get delete => 'डिलीट करें';
+
+  @override
+  String get holdToConfirmHint => 'पुष्टि करने के लिए बटन को दबाकर रखें।';
 
   @override
   String get editDetails => 'जानकारी बदलें';
@@ -1592,6 +1598,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get statusExpired => 'खत्म हो गई';
+
+  @override
+  String get daysUnit => 'दिन';
 
   @override
   String get datesMissing => 'तारीखें नहीं हैं';

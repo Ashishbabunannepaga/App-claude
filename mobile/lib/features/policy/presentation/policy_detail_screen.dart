@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/motion/widgets/hold_to_confirm_button.dart';
+import '../../../core/motion/widgets/origin_menu.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/demo_badge.dart';
@@ -465,13 +467,14 @@ class _Menu extends ConsumerWidget {
       context: context,
       builder: (c) => AlertDialog(
         title: Text(context.l10n.deletePolicyQ),
-        content: Text(context.l10n.deletePolicyBody),
+        content: HoldToConfirmDialogBody(message: context.l10n.deletePolicyBody, hint: context.l10n.holdToConfirmHint),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(context.l10n.cancel)),
-          TextButton(
-            onPressed: () => Navigator.pop(c, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: Text(context.l10n.delete),
+          HoldToConfirmButton(
+            key: const Key('delete-policy-confirm'),
+            label: context.l10n.delete,
+            color: AppColors.errorText,
+            onConfirmed: () => Navigator.pop(c, true),
           ),
         ],
       ),
@@ -487,7 +490,7 @@ class _Menu extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => PopupMenuButton<String>(
+  Widget build(BuildContext context, WidgetRef ref) => OriginMenuButton<String>(
     onSelected: (v) => switch (v) {
       'edit' => context.push('/policy/${policy.id}/edit'),
       'doc' => _openDocument(context, ref),

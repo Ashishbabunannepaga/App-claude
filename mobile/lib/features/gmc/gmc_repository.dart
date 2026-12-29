@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/network/api_exception.dart';
+import '../auth/data/auth_controller.dart';
 
 String? _text(Object? v) {
   final s = v?.toString().trim();
@@ -281,7 +282,10 @@ class GmcRepository {
   });
 }
 
-final gmcRepositoryProvider = Provider<GmcRepository>((ref) => GmcRepository(ref.watch(dioProvider)));
+final gmcRepositoryProvider = Provider<GmcRepository>((ref) {
+  ref.watch(sessionUserIdProvider);
+  return GmcRepository(ref.watch(dioProvider));
+});
 
 final coverStatusProvider = FutureProvider<CoverStatus>((ref) => ref.watch(gmcRepositoryProvider).status());
 

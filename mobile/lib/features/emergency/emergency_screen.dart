@@ -42,7 +42,7 @@ class EmergencyScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [const Color(0xFF8E1B1F), AppColors.errorText],
+                    colors: [AppColors.emergencyDeep, AppColors.emergency],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -122,11 +122,11 @@ class _CallButton extends StatelessWidget {
         children: [
           Text(
             number,
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.errorText),
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.emergency),
           ),
           Text(
             label,
-            style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+            style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
           ),
         ],
       ),

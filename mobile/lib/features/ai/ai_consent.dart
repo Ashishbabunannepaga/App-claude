@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../core/locale.dart';
+import '../../core/motion/widgets/squash_switch.dart';
 import '../../core/network/api_exception.dart';
 import '../auth/data/auth_controller.dart';
 
@@ -123,7 +124,7 @@ class AiConsentTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final on = ref.watch(authControllerProvider.select((s) => s.user?.aiConsent ?? false));
-    return SwitchListTile(
+    return MotionSwitchTile(
       key: const Key('ai-consent-switch'),
       value: on,
       secondary: const Icon(Icons.auto_awesome_outlined),

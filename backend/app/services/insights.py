@@ -223,6 +223,12 @@ def _has_topup(p: Policy) -> bool:
     return plan_type in TOPUP_PLAN_TYPES
 
 
+def _first_issue_key(p: Policy) -> str | None:
+    check = health_check(p)
+    issues = check["attention"] + check["not_covered"]
+    return issues[0]["key"] if issues else None
+
+
 def _low_room_rent(p: Policy) -> bool:
     # Only structured values count: an unparsed (NULL) field never raises a gap.
     if p.room_rent_pct_si is not None and p.room_rent_pct_si <= 1:
@@ -269,7 +275,7 @@ def _consolidated_gaps(live_health: list[Policy], total_si: Decimal) -> list[Ins
                     f"gap:high-copay:{p.id}",
                     "info",
                     "gap",
-                    f"{p.copay_pct:g}% co-payment · {p.insurer or 'health policy'}",
+                    f"{float(p.copay_pct):g}% co-payment · {p.insurer or 'health policy'}",
                     "You pay this share of each admissible claim yourself.",
                     "View policy",
                     f"/policy/{p.id}",
@@ -324,6 +330,11 @@ def consolidated(db: Session, user_id: uuid.UUID, today: date | None = None) -> 
     merged: dict[str, dict] = {i["id"]: i for i in portfolio_insights(db, user_id)}
     for gap in _consolidated_gaps(live_health, total_si):
         merged[gap.id] = asdict(gap)
+    # The room-rent gap repeats a policy's health tip when that tip is its room-rent limit: keep the gap only.
+    for p in live_health:
+        tip = merged.get(f"health:{p.id}")
+        if tip and f"gap:low-room-rent:{p.id}" in merged and _first_issue_key(p) == "room_rent_limit":
+            del merged[tip["id"]]
     gaps = sorted(merged.values(), key=lambda i: SEVERITY_ORDER[i["severity"]])
 
     renewals = sorted(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/motion/page_transitions.dart';
 import 'app_colors.dart';
 
 /// Button labels replace the text theme's style, so they carry the font and the Indian-script fallbacks themselves
@@ -59,6 +60,7 @@ class AppTheme {
     final text = base.textTheme.apply(bodyColor: AppColors.textPrimary, displayColor: AppColors.textPrimary);
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.background,
+      pageTransitionsTheme: appPageTransitions,
       textTheme: text.copyWith(
         headlineMedium: text.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
         titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),

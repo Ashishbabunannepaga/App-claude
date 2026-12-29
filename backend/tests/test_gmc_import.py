@@ -531,3 +531,63 @@ def test_the_readonly_role_script_is_enough_and_cannot_write(source):
             c.execute(text("DROP OWNED BY capitup_reader"))
             c.execute(text("DROP ROLE capitup_reader"))
         eng.dispose()
+
+
+# ---- bad or encrypted employee rows ---------------------------------------------------------------
+
+LONG_ID = "EMP-" + "9" * 70  # longer than members.employee_id (60)
+
+
+def test_an_employee_id_longer_than_the_column_skips_that_row_only(source, caplog, monkeypatch, tmp_path):
+    caplog.set_level(logging.DEBUG)
+    src_write('UPDATE "MemberIdentity" SET "employeeId" = :e WHERE id = \'T1-m2\'', e=LONG_ID)
+    report = do_import(source)
+    d = report.as_dict()
+    assert not report.failed and d["mode"] == "apply"
+    assert d["skipped"]["employee_id_too_long"] == 1 and d["skipped_member_refs"] == {"employee_id_too_long": ["T1-m2"]}
+    assert d["counts"]["members_new"] == 1
+    assert d["skipped"]["certificate_missing_policy_or_member"] == 1  # its cover row has no member to attach to
+    with SessionLocal() as db:
+        assert [m.employee_id for m in db.scalars(select(Member))] == ["E001"]
+    assert LONG_ID not in json.dumps(d) + caplog.text  # ids and reason codes only, never the value
+    monkeypatch.setenv("DHAIRYA_DATABASE_URL", SRC_URL)
+    monkeypatch.setenv("DHAIRYA_SCHEMA", SCHEMA)
+    monkeypatch.setenv("DHAIRYA_PII_KEY", SOURCE_KEY)
+    assert import_main(["--org", "ACME", "--apply", "--report", str(tmp_path / "r.json")]) == 0
+
+
+@pytest.mark.parametrize("bad", [None, "", "   "])
+def test_a_missing_employee_id_skips_that_row_only(source, bad):
+    src_write('UPDATE "MemberIdentity" SET "employeeId" = :e WHERE id = \'T1-m2\'', e=bad)
+    d = do_import(source).as_dict()
+    assert d["skipped"]["employee_id_missing"] == 1 and d["counts"]["members_new"] == 1
+
+
+def test_a_missing_name_skips_that_row_only(source):
+    src_write("UPDATE \"MemberIdentity\" SET name = NULL WHERE id = 'T1-m2'")
+    d = do_import(source).as_dict()
+    assert d["skipped"]["name_missing"] == 1 and d["counts"]["members_new"] == 1
+
+
+def test_encrypted_employee_id_name_and_email_are_decrypted(source):
+    src_write(
+        'UPDATE "MemberIdentity" SET "employeeId" = :e, name = :n, email = :em WHERE id = \'T1-m1\'',
+        e=source_encrypt(" E001 "),
+        n=source_encrypt(NAME_1),
+        em=source_encrypt(EMAIL_1.upper()),
+    )
+    d = do_import(source).as_dict()
+    assert d["counts"]["members_new"] == 2 and not d["skipped"]
+    with SessionLocal() as db:
+        m = db.scalar(select(Member).where(Member.employee_id == "E001"))  # stored as plaintext, trimmed
+        assert m is not None and m.full_name == NAME_1 and decrypt_pii(m.email_enc) == EMAIL_1
+    assert do_import(source).as_dict()["counts"]["members_unchanged"] == 2  # still idempotent
+
+
+def test_an_encrypted_employee_id_with_the_wrong_key_fails_the_run(source):
+    src_write('UPDATE "MemberIdentity" SET "employeeId" = :e WHERE id = \'T1-m1\'', e=source_encrypt("E001"))
+    src_write('UPDATE "MemberIdentity" SET phone = NULL, uhid = NULL')  # only the id is encrypted now
+    report = do_import(source, key="a-different-wrong-key-xxxxxxxxxxxx")
+    assert report.failed and report.as_dict()["skipped"]["pii_decrypt_failed"] == 1
+    with SessionLocal() as db:
+        assert counts(db)["members"] == 0  # nothing committed

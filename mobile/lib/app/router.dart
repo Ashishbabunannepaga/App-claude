@@ -36,6 +36,18 @@ import '../features/profile/profile_screen.dart';
 import '../features/rewards/rewards_screen.dart';
 import '../features/shell/app_shell.dart';
 
+/// Every route gets an explicit [MaterialPage]. go_router 18 only recognises `package:material_ui`'s MaterialApp when
+/// it picks a default page; with Flutter's own MaterialApp (used here) it falls back to a NoTransitionPage, which
+/// means no page transition, no iOS edge swipe-back and no Android predictive-back animation. A MaterialPage takes
+/// its transition from the theme (core/motion/page_transitions.dart).
+Page<void> _page(GoRouterState s, Widget child) => MaterialPage<void>(
+  key: s.pageKey,
+  name: s.name ?? s.path,
+  arguments: {...s.pathParameters, ...s.uri.queryParameters},
+  restorationId: s.pageKey.value,
+  child: child,
+);
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
   ref.listen(authControllerProvider, (_, _) => refresh.value++);
@@ -61,102 +73,104 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/splash',
-        builder: (_, _) => const Scaffold(body: LoadingView()),
+        pageBuilder: (_, s) => _page(s, const Scaffold(body: LoadingView())),
       ),
-      GoRoute(path: '/welcome', builder: (_, _) => const OnboardingScreen()),
-      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/welcome', pageBuilder: (_, s) => _page(s, const OnboardingScreen())),
+      GoRoute(path: '/login', pageBuilder: (_, s) => _page(s, const LoginScreen())),
       GoRoute(
         path: '/otp',
-        builder: (_, s) => OtpScreen(args: s.extra! as OtpArgs),
+        pageBuilder: (_, s) => _page(s, OtpScreen(args: s.extra! as OtpArgs)),
       ),
-      GoRoute(path: '/profile-setup', builder: (_, _) => const ProfileSetupScreen()),
+      GoRoute(path: '/profile-setup', pageBuilder: (_, s) => _page(s, const ProfileSetupScreen())),
       StatefulShellRoute.indexedStack(
-        builder: (_, _, shell) => AppShell(shell: shell),
+        pageBuilder: (_, s, shell) => _page(s, AppShell(shell: shell)),
         branches: [
           StatefulShellBranch(
-            routes: [GoRoute(path: '/', builder: (_, _) => const HomeScreen())],
+            routes: [GoRoute(path: '/', pageBuilder: (_, s) => _page(s, const HomeScreen()))],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/portfolio', builder: (_, _) => const PortfolioScreen())],
+            routes: [GoRoute(path: '/portfolio', pageBuilder: (_, s) => _page(s, const PortfolioScreen()))],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/explore', builder: (_, _) => const ExploreScreen())],
+            routes: [GoRoute(path: '/explore', pageBuilder: (_, s) => _page(s, const ExploreScreen()))],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen())],
+            routes: [GoRoute(path: '/profile', pageBuilder: (_, s) => _page(s, const ProfileScreen()))],
           ),
         ],
       ),
-      GoRoute(path: '/add', builder: (_, _) => const AddPolicyScreen()),
+      GoRoute(path: '/add', pageBuilder: (_, s) => _page(s, const AddPolicyScreen())),
       GoRoute(
         path: '/report/sample',
-        builder: (_, s) => CoverageReportScreen(initialType: s.uri.queryParameters['type'] ?? 'health'),
+        pageBuilder: (_, s) => _page(s, CoverageReportScreen(initialType: s.uri.queryParameters['type'] ?? 'health')),
       ),
-      GoRoute(path: '/rewards', builder: (_, _) => const RewardsScreen()),
-      GoRoute(path: '/emergency', builder: (_, _) => const EmergencyScreen()),
-      GoRoute(path: '/family', builder: (_, _) => const FamilyScreen()),
-      GoRoute(path: '/consolidated', builder: (_, _) => const ConsolidatedScreen()),
-      GoRoute(path: '/insights', builder: (_, _) => const InsightsScreen()),
-      GoRoute(path: '/gmc/fetch', builder: (_, _) => const FetchCoverScreen()),
-      GoRoute(path: '/gmc/ecards', builder: (_, _) => const ECardsScreen()),
+      GoRoute(path: '/rewards', pageBuilder: (_, s) => _page(s, const RewardsScreen())),
+      GoRoute(path: '/emergency', pageBuilder: (_, s) => _page(s, const EmergencyScreen())),
+      GoRoute(path: '/family', pageBuilder: (_, s) => _page(s, const FamilyScreen())),
+      GoRoute(path: '/consolidated', pageBuilder: (_, s) => _page(s, const ConsolidatedScreen())),
+      GoRoute(path: '/insights', pageBuilder: (_, s) => _page(s, const InsightsScreen())),
+      GoRoute(path: '/gmc/fetch', pageBuilder: (_, s) => _page(s, const FetchCoverScreen())),
+      GoRoute(path: '/gmc/ecards', pageBuilder: (_, s) => _page(s, const ECardsScreen())),
       GoRoute(
         path: '/gmc/cover/:id',
-        builder: (_, s) => CoverAnalysisScreen(policyId: s.pathParameters['id']!),
+        pageBuilder: (_, s) => _page(s, CoverAnalysisScreen(policyId: s.pathParameters['id']!)),
       ),
       // Push notifications for a newly linked cover deep-link here.
       GoRoute(path: '/group/cover', redirect: (_, _) => '/gmc/ecards'),
-      GoRoute(path: '/coming-soon', builder: (_, _) => const ComingSoonScreen()),
-      GoRoute(path: '/compare', builder: (_, _) => const CompareSelectScreen()),
+      GoRoute(path: '/coming-soon', pageBuilder: (_, s) => _page(s, const ComingSoonScreen())),
+      GoRoute(path: '/compare', pageBuilder: (_, s) => _page(s, const CompareSelectScreen())),
       GoRoute(
         path: '/compare/view',
-        builder: (_, s) => CompareScreen(ids: s.uri.queryParameters['ids'] ?? ''),
+        pageBuilder: (_, s) => _page(s, CompareScreen(ids: s.uri.queryParameters['ids'] ?? '')),
       ),
-      GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
-      GoRoute(path: '/settings/notifications', builder: (_, _) => const NotificationSettingsScreen()),
-      GoRoute(path: '/settings/profile', builder: (_, _) => const EditProfileScreen()),
-      GoRoute(path: '/settings/email', builder: (_, _) => const LoginEmailScreen()),
-      GoRoute(path: '/support', builder: (_, _) => const SupportScreen()),
-      GoRoute(path: '/privacy', builder: (_, _) => const PrivacyScreen()),
+      GoRoute(path: '/notifications', pageBuilder: (_, s) => _page(s, const NotificationsScreen())),
+      GoRoute(path: '/settings/notifications', pageBuilder: (_, s) => _page(s, const NotificationSettingsScreen())),
+      GoRoute(path: '/settings/profile', pageBuilder: (_, s) => _page(s, const EditProfileScreen())),
+      GoRoute(path: '/settings/email', pageBuilder: (_, s) => _page(s, const LoginEmailScreen())),
+      GoRoute(path: '/support', pageBuilder: (_, s) => _page(s, const SupportScreen())),
+      GoRoute(path: '/privacy', pageBuilder: (_, s) => _page(s, const PrivacyScreen())),
       GoRoute(
         path: '/add/manual',
-        builder: (_, _) => const PolicyFormScreen(mode: PolicyFormMode.manual),
+        pageBuilder: (_, s) => _page(s, const PolicyFormScreen(mode: PolicyFormMode.manual)),
       ),
       GoRoute(
         path: '/add/processing/:documentId',
-        builder: (_, s) => ProcessingScreen(documentId: s.pathParameters['documentId']!),
+        pageBuilder: (_, s) => _page(s, ProcessingScreen(documentId: s.pathParameters['documentId']!)),
       ),
       GoRoute(
         path: '/policy/:id',
-        builder: (_, s) => PolicyDetailScreen(policyId: s.pathParameters['id']!),
+        pageBuilder: (_, s) => _page(s, PolicyDetailScreen(policyId: s.pathParameters['id']!)),
         routes: [
           GoRoute(
             path: 'verify',
-            builder: (_, s) => PolicyFormScreen(mode: PolicyFormMode.verify, policyId: s.pathParameters['id']),
+            pageBuilder: (_, s) =>
+                _page(s, PolicyFormScreen(mode: PolicyFormMode.verify, policyId: s.pathParameters['id'])),
           ),
           GoRoute(
             path: 'edit',
-            builder: (_, s) => PolicyFormScreen(mode: PolicyFormMode.edit, policyId: s.pathParameters['id']),
+            pageBuilder: (_, s) =>
+                _page(s, PolicyFormScreen(mode: PolicyFormMode.edit, policyId: s.pathParameters['id'])),
           ),
           GoRoute(
             path: 'ask',
-            builder: (_, s) =>
-                AskScreen(policyId: s.pathParameters['id']!, initialQuestion: s.uri.queryParameters['q']),
+            pageBuilder: (_, s) =>
+                _page(s, AskScreen(policyId: s.pathParameters['id']!, initialQuestion: s.uri.queryParameters['q'])),
           ),
           GoRoute(
             path: 'health',
-            builder: (_, s) => PolicyHealthScreen(policyId: s.pathParameters['id']!),
+            pageBuilder: (_, s) => _page(s, PolicyHealthScreen(policyId: s.pathParameters['id']!)),
           ),
           GoRoute(
             path: 'report',
-            builder: (_, s) => CoverageReportScreen(policyId: s.pathParameters['id']),
+            pageBuilder: (_, s) => _page(s, CoverageReportScreen(policyId: s.pathParameters['id'])),
           ),
           GoRoute(
             path: 'nominees',
-            builder: (_, s) => NomineesScreen(policyId: s.pathParameters['id']!),
+            pageBuilder: (_, s) => _page(s, NomineesScreen(policyId: s.pathParameters['id']!)),
           ),
           GoRoute(
             path: 'clauses',
-            builder: (_, s) => ClausesScreen(policyId: s.pathParameters['id']!),
+            pageBuilder: (_, s) => _page(s, ClausesScreen(policyId: s.pathParameters['id']!)),
           ),
         ],
       ),

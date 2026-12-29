@@ -176,3 +176,13 @@ def test_no_insurer_recommendation_text(client, me):
     text = " ".join(g["title"] + " " + g["detail"] for g in body["gaps"]).lower()
     for banned in ("we recommend", "you should buy", "best plan", "switch to", "buy a ", "buy an ", "purchase"):
         assert banned not in text
+
+
+def test_room_rent_limit_is_listed_once(client, me):
+    user, _ = me
+    with SessionLocal() as db:
+        retail(db, user, room_rent_pct_si=Decimal(1), room_rent_limit="1% of SI per day")
+        db.commit()
+    gaps = client.get(URL, headers=headers(user)).json()["gaps"]
+    room_rent = [g for g in gaps if "room rent" in g["title"].lower()]
+    assert [g["id"].split(":")[1] for g in room_rent] == ["low-room-rent"]

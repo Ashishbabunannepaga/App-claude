@@ -273,3 +273,19 @@ def test_two_accounts_racing_for_one_employee_only_one_wins(client, world, claim
     for t in threads:
         t.join(timeout=30)
     assert sorted(results) == ["gmc_claim_no_match", "won"]
+
+
+def test_ask_answers_a_company_cover_from_its_terms(client, world, claimant):
+    """The wording stays with the employer, so a company cover has no document text. Ask must still answer from
+    the terms that apply to the member, and say where the answer came from."""
+    _member(world.org_a, "Z9", "Zoya Fake")
+    h = claimant["headers"]
+    pid = _claim(client, h, world.org_a).json()["policy_ids"][0]
+    client.patch("/api/v1/me", json={"ai_consent": True}, headers=h)
+    r = client.post(f"/api/v1/policies/{pid}/ask", json={"question": "What is the sum insured?"}, headers=h)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["answerable"] is True and "Sum insured" in body["answer"]
+    assert body["citations"][0]["section"] == "Your employer's policy details" and body["citations"][0]["page"] is None
+    nothing = client.post(f"/api/v1/policies/{pid}/ask", json={"question": "Is bariatric surgery paid?"}, headers=h)
+    assert nothing.json()["answerable"] is False

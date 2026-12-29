@@ -45,6 +45,7 @@ from app.services.gmc import (
 log = logging.getLogger("import_dhairya")
 
 POLICY_STATUSES = {"draft", "active", "expired", "archived", "renewed"}
+EMPLOYEE_ID_MAX = 60  # members.employee_id is String(60)
 
 
 _SCHEMA_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -110,6 +111,7 @@ class Report:
     skipped: Counter = field(default_factory=Counter)
     unparsed_policy_refs: list[str] = field(default_factory=list)
     absent_certificate_refs: list[str] = field(default_factory=list)
+    skipped_member_refs: dict[str, list[str]] = field(default_factory=dict)  # reason -> source ids, never values
 
     def as_dict(self) -> dict:
         return {
@@ -119,6 +121,7 @@ class Report:
             "skipped": dict(sorted(self.skipped.items())),
             "coverage_unparsed_policy_refs": self.unparsed_policy_refs,
             "certificates_absent_from_source_refs": self.absent_certificate_refs,
+            "skipped_member_refs": dict(sorted(self.skipped_member_refs.items())),
         }
 
     @property
@@ -317,19 +320,34 @@ def _run_import(
     for r in identities:
         ref = str(r["id"])
         try:
+            # Any of these may be stored encrypted ('ENC:...'); plaintext passes through unchanged.
+            employee_id = (decrypt_source(r["employeeId"], source_key) or "").strip()
+            name = (decrypt_source(r["name"], source_key) or "").strip()
             raw_phone = decrypt_source(r["phone"], source_key)
             phone = normalise_phone(raw_phone) or raw_phone  # E.164 when it is an Indian mobile, like users.phone
             uhid = decrypt_source(r["uhid"], source_key)
+            email = (decrypt_source(r["email"], source_key) or "").strip().lower() or None
         except SourceKeyError:
             report.skipped["pii_decrypt_failed"] += 1
             log.warning("skipped member source_ref=%s reason=pii_decrypt_failed", ref)
             continue
-        email = (r["email"] or "").strip().lower() or None
-        existing = db.scalar(
-            select(Member).where(Member.organisation_id == org.id, Member.employee_id == r["employeeId"])
-        )
+        # One bad row is skipped and reported; it never aborts the whole organisation.
+        reason = None
+        if not employee_id:
+            reason = "employee_id_missing"
+        elif len(employee_id) > EMPLOYEE_ID_MAX:
+            reason = "employee_id_too_long"
+        elif not name:
+            reason = "name_missing"
+        if reason:
+            report.skipped[reason] += 1
+            report.skipped_member_refs.setdefault(reason, []).append(ref)
+            log.warning("skipped member source_ref=%s reason=%s", ref, reason)
+            del raw_phone, phone, uhid, email, employee_id, name
+            continue
+        existing = db.scalar(select(Member).where(Member.organisation_id == org.id, Member.employee_id == employee_id))
         values = {
-            "full_name": r["name"][:120],
+            "full_name": name[:120],
             "date_of_birth": _d(r["dob"]),
             "gender": (r["gender"] or None) and r["gender"][:10],
             "phone_hash": pii_hash(normalise_phone(phone)),
@@ -343,14 +361,12 @@ def _run_import(
             values["email_enc"] = encrypt_pii(email)
         if existing is None or not _same_secret(existing.uhid_enc, uhid):
             values["uhid_enc"] = encrypt_pii(uhid)
-        m = _upsert(
-            db, existing, Member, {"organisation_id": org.id, "employee_id": r["employeeId"]}, values, c, "members"
-        )
+        m = _upsert(db, existing, Member, {"organisation_id": org.id, "employee_id": employee_id}, values, c, "members")
         db.flush()
         members[ref] = m
         outcome = link_member(db, m, phone, email)
         c[f"users_{outcome}"] += 1
-        del raw_phone, phone, uhid, email  # drop plaintext as soon as it is used
+        del raw_phone, phone, uhid, email, name  # drop plaintext as soon as it is used
 
     # certificates (ActiveRegistry)
     seen: set[tuple[uuid.UUID, uuid.UUID]] = set()

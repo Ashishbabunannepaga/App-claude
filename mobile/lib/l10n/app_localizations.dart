@@ -488,6 +488,12 @@ abstract class AppLocalizations {
   /// **'Family'**
   String get family;
 
+  /// No description provided for @familyMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Family members'**
+  String get familyMembers;
+
   /// No description provided for @nominees.
   ///
   /// In en, this message translates to:
@@ -1051,6 +1057,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete'**
   String get delete;
+
+  /// No description provided for @holdToConfirmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold the button to confirm.'**
+  String get holdToConfirmHint;
 
   /// No description provided for @editDetails.
   ///
@@ -2935,6 +2947,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Expired'**
   String get statusExpired;
+
+  /// Tiny unit label under the number of days left in a policy's validity ring
+  ///
+  /// In en, this message translates to:
+  /// **'days'**
+  String get daysUnit;
 
   /// No description provided for @datesMissing.
   ///

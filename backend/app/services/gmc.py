@@ -223,7 +223,7 @@ def materialise_member_policies(db: Session, member: Member, today: date | None 
         if mp.room_rent_limit:
             details["room_rent_limit"] = mp.room_rent_limit
         if mp.copay_pct is not None:
-            details["co_payment"] = "No co-payment" if mp.copay_pct == 0 else f"{mp.copay_pct:g}% co-payment"
+            details["co_payment"] = "No co-payment" if mp.copay_pct == 0 else f"{float(mp.copay_pct):g}% co-payment"
         ped = (mp.waiting_periods or {}).get("ped_months")
         if ped is not None:
             details["ped_waiting_period"] = "No waiting period" if ped == 0 else f"{ped} months"

@@ -218,6 +218,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get family => 'Family';
 
   @override
+  String get familyMembers => 'Family members';
+
+  @override
   String get nominees => 'Nominees';
 
   @override
@@ -518,6 +521,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get delete => 'Delete';
+
+  @override
+  String get holdToConfirmHint => 'Press and hold the button to confirm.';
 
   @override
   String get editDetails => 'Edit details';
@@ -1605,6 +1611,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statusExpired => 'Expired';
+
+  @override
+  String get daysUnit => 'days';
 
   @override
   String get datesMissing => 'Dates missing';

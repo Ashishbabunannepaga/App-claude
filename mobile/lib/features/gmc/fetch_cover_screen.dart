@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../core/locale.dart';
+import '../../core/motion/widgets/progress_button.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/utils/formatters.dart';
 import '../auth/data/auth_controller.dart';
@@ -225,12 +226,11 @@ class _FetchCoverScreenState extends ConsumerState<FetchCoverScreen> {
                 Text(t.gmcAttemptsLeft(status.attemptsLeft), style: TextStyle(color: AppColors.textSecondary)),
             ],
             const SizedBox(height: AppSpacing.lg),
-            FilledButton(
-              key: const Key('gmc-submit'),
+            ProgressButton(
+              buttonKey: const Key('gmc-submit'),
+              busy: _submitting,
               onPressed: _ready && !locked ? _submit : null,
-              child: _submitting
-                  ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(t.gmcFetchButton),
+              child: Text(t.gmcFetchButton),
             ),
             const SizedBox(height: AppSpacing.md),
             Row(

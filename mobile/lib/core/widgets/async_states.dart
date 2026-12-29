@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../motion/widgets/skeleton_handoff.dart';
 import '../network/api_exception.dart';
 import '../ui/art.dart';
 import '../ui/skeleton.dart';
@@ -84,17 +85,29 @@ class EmptyView extends StatelessWidget {
   );
 }
 
-/// Standard loading / error-with-retry / data rendering for an [AsyncValue].
+/// Standard loading / error-with-retry / data rendering for an [AsyncValue]. The first load hands over from the
+/// skeleton with a shimmer sweep ([SkeletonHandoff]); refreshes keep showing the data as before.
 class AsyncValueView<T> extends StatelessWidget {
-  const AsyncValueView({super.key, required this.value, required this.data, this.onRetry});
+  const AsyncValueView({super.key, required this.value, required this.data, this.onRetry, this.handoff = true});
   final AsyncValue<T> value;
   final Widget Function(T data) data;
   final VoidCallback? onRetry;
 
+  /// False swaps the skeleton for the data at once, for screens whose content has its own entrance (two
+  /// reveals at the same moment read as noise).
+  final bool handoff;
+
   @override
-  Widget build(BuildContext context) => value.when(
-    data: data,
-    loading: () => const PageSkeleton(),
-    error: (e, _) => ErrorView(error: e, onRetry: onRetry),
-  );
+  Widget build(BuildContext context) {
+    var loading = false;
+    final child = value.when(
+      data: data,
+      loading: () {
+        loading = true;
+        return const PageSkeleton();
+      },
+      error: (e, _) => ErrorView(error: e, onRetry: onRetry),
+    );
+    return handoff ? SkeletonHandoff(loading: loading, child: child) : child;
+  }
 }

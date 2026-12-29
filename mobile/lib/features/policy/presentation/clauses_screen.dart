@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/motion/widgets/glide_choice_chips.dart';
 import '../../../core/widgets/async_states.dart';
 import '../data/models.dart';
 import '../data/policy_repository.dart';
@@ -83,22 +84,13 @@ class _ClausesScreenState extends ConsumerState<ClausesScreen> {
               const SizedBox(height: AppSpacing.sm),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final t in [null, ...clauseTypes])
-                      Padding(
-                        padding: const EdgeInsets.only(right: AppSpacing.sm),
-                        child: ChoiceChip(
-                          label: Text(
-                            t == null
-                                ? context.l10n.allWithCount(all.length)
-                                : '${clauseLabel(t)} (${all.where((c) => c.tags.contains(t) || c.type == t).length})',
-                          ),
-                          selected: _type == t,
-                          onSelected: (_) => setState(() => _type = t),
-                        ),
-                      ),
-                  ],
+                child: GlideChoiceChips<String?>(
+                  values: [null, ...clauseTypes],
+                  selected: _type,
+                  labelOf: (t) => t == null
+                      ? context.l10n.allWithCount(all.length)
+                      : '${clauseLabel(t)} (${all.where((c) => c.tags.contains(t) || c.type == t).length})',
+                  onSelected: (t) => setState(() => _type = t),
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),

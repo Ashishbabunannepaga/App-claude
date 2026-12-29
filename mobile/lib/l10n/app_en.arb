@@ -94,6 +94,7 @@
   "askAi": "Ask AI",
   "claimHelp": "Claim help",
   "family": "Family",
+  "familyMembers": "Family members",
   "nominees": "Nominees",
   "compare": "Compare",
   "emergencyCard": "Emergency card",
@@ -226,6 +227,7 @@
   "deletePolicyQ": "Delete this policy?",
   "deletePolicyBody": "The policy, its document and your questions about it will be permanently deleted.",
   "delete": "Delete",
+  "holdToConfirmHint": "Press and hold the button to confirm.",
   "editDetails": "Edit details",
   "viewDocument": "View document",
   "deletePolicy": "Delete policy",
@@ -828,6 +830,8 @@
     }
   },
   "statusExpired": "Expired",
+  "daysUnit": "days",
+  "@daysUnit": {"description": "Tiny unit label under the number of days left in a policy's validity ring"},
   "datesMissing": "Dates missing",
   "daysLeft": "{days, plural, =1{1 day left} other{{days} days left}}",
   "@daysLeft": {

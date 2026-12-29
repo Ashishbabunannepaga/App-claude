@@ -91,8 +91,16 @@ def _deductible(v: str) -> tuple[Grade, str]:
     return "attention", "A deductible applies — claims below it are paid by you."
 
 
+_NO_WAIT = re.compile(
+    r"\b(no|nil|zero|without)\b[^.]{0,20}\bwait|\bday\s*(1|one)\b|^\s*(nil|none|0(\s*(days?|months?|years?))?)\s*\.?\s*$",
+    re.I,
+)
+
+
 def _ped(v: str) -> tuple[Grade, str]:
     months = _months(v)
+    if months == 0 or (months is None and _NO_WAIT.search(v)):
+        return "strong", "Pre-existing diseases are covered from the start, with no waiting period."
     if months is None:
         return "attention", "Pre-existing diseases have a waiting period."
     if months <= 24:
