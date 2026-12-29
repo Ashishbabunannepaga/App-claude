@@ -55,13 +55,15 @@ class PushService {
 
   static FirebaseOptions? get _options {
     if (kIsWeb || Env.firebaseApiKey.isEmpty) return null;
-    final appId = defaultTargetPlatform == TargetPlatform.iOS ? Env.firebaseIosAppId : Env.firebaseAndroidAppId;
+    final ios = defaultTargetPlatform == TargetPlatform.iOS;
+    final appId = ios ? Env.firebaseIosAppId : Env.firebaseAndroidAppId;
     if (appId.isEmpty) return null;
     return FirebaseOptions(
-      apiKey: Env.firebaseApiKey,
+      apiKey: ios && Env.firebaseIosApiKey.isNotEmpty ? Env.firebaseIosApiKey : Env.firebaseApiKey,
       appId: appId,
       messagingSenderId: Env.firebaseSenderId,
       projectId: Env.firebaseProjectId,
+      iosBundleId: ios ? 'com.capitupindia.app' : null,
     );
   }
 
@@ -81,6 +83,25 @@ class PushService {
     if (!_initialised) return false;
     final settings = await FirebaseMessaging.instance.getNotificationSettings();
     return settings.authorizationStatus == AuthorizationStatus.notDetermined;
+  }
+
+  /// Polls [getApnsToken] until iOS has delivered the APNs token, for up to [attempts] × [interval].
+  /// Returns false if it never came (no push capability in the build, simulator, or no network yet).
+  @visibleForTesting
+  static Future<bool> waitForApnsToken(
+    Future<String?> Function() getApnsToken, {
+    int attempts = 10,
+    Duration interval = const Duration(milliseconds: 500),
+  }) async {
+    for (var i = 0; i < attempts; i++) {
+      try {
+        if (await getApnsToken() != null) return true;
+      } catch (_) {
+        // Not ready yet; try again.
+      }
+      if (i < attempts - 1) await Future<void>.delayed(interval);
+    }
+    return false;
   }
 
   /// Register this device with the backend and route notification taps. Asks the OS for permission only when
@@ -104,11 +125,24 @@ class PushService {
       }
     }
 
+    // On iOS, getToken() throws until APNs has given the device its token, which can take a moment after the
+    // permission prompt. Wait briefly; if it still hasn't come, onTokenRefresh below registers the device later.
+    // Either way the tap and foreground handlers below must still be attached.
+    var apnsReady = true;
+    if (platform == 'ios') {
+      apnsReady = await waitForApnsToken(messaging.getAPNSToken);
+    }
     // firebase_messaging 17 deprecates tokens in favour of register()/onRegistered, which return a Firebase
     // Installation ID for FCM's newer direct-send API. Our backend sends through the FCM v1 API to registration
     // tokens, so the token calls stay until the backend sends to installation IDs (docs/PRODUCTION-READINESS.md).
-    // ignore: deprecated_member_use
-    await register(await messaging.getToken());
+    if (apnsReady) {
+      try {
+        // ignore: deprecated_member_use
+        await register(await messaging.getToken());
+      } catch (e) {
+        debugPrint('Push token unavailable: $e');
+      }
+    }
     for (final s in _subscriptions) {
       await s.cancel();
     }

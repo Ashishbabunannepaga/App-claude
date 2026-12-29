@@ -2,7 +2,16 @@ from fastapi import APIRouter, Request
 
 from app.api.deps import DB, client_ip
 from app.core.config import get_settings
-from app.schemas.auth import AuthOut, OtpRequest, OtpRequestOut, OtpVerify, RefreshRequest, TokenPair
+from app.schemas.auth import (
+    AuthOut,
+    OtpRequest,
+    OtpRequestOut,
+    OtpVerify,
+    RefreshRequest,
+    TokenPair,
+    WebDeletionOut,
+    WebDeletionRequest,
+)
 from app.schemas.user import UserOut
 from app.services import auth_service
 from app.services.otp_sender import channel_for
@@ -24,6 +33,13 @@ def request_otp(body: OtpRequest, request: Request, db: DB) -> OtpRequestOut:
         expires_in=s.otp_ttl_seconds,
         resend_after=s.otp_resend_cooldown_seconds,
     )
+
+
+@router.post("/delete-account", response_model=WebDeletionOut)
+def delete_account(body: WebDeletionRequest, request: Request, db: DB) -> WebDeletionOut:
+    """Used by the public /delete-account page: confirm the login code, then schedule the account's deletion."""
+    days = auth_service.delete_account_from_web(db, body.identifier, body.code, client_ip(request))
+    return WebDeletionOut(days_until_erased=days)
 
 
 @router.post("/otp/verify", response_model=AuthOut)

@@ -62,7 +62,7 @@ Legend: ✅ done · 🟡 partly · ⬜ not started · **P0** = blocks launch · 
 | P0 | Upload/signing key created, backed up in two places, Play App Signing on | ⬜ | Losing it means a new listing |
 | P0 | Release build pointed at the production API (`API_BASE_URL=https://…`), tested on 2–3 real phones | ⬜ | Release guard already blocks http:// |
 | P0 | Play **Data safety** form: data collected (phone, policies, documents), shared with processors (OpenAI, Google), encryption, deletion | ⬜ | Must match the privacy page |
-| P0 | **Account deletion web link** (Play requires one outside the app) | ⬜ | In-app deletion exists |
+| P0 | **Account deletion web link** (Play requires one outside the app) | 🟡 | Built: `https://<api-domain>/delete-account` (code by WhatsApp or email, then closes the account; erased after 7 days). Live once the production server is up |
 | P0 | Store listing: screenshots, description, content rating, target audience 18+ | ⬜ | `docs/screenshots/v2` |
 | P1 | Native Hindi review of app strings | ⬜ | |
 

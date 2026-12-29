@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delete your CapitUp account</title><link rel="stylesheet" href="/legal.css">
+<style>
+form{background:#fff;border:1px solid #DCE5E5;border-radius:12px;padding:16px;margin:16px 0}
+label{display:block;font-weight:600;margin:0 0 6px}
+input{font:inherit;width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #B9C9C9;border-radius:8px}
+button{font:inherit;font-weight:600;margin-top:12px;padding:10px 18px;border:0;border-radius:8px;background:#0B7A75;color:#fff;cursor:pointer}
+button.danger{background:#B3261E}button[disabled]{opacity:.6;cursor:default}
+.msg{margin-top:12px}.msg.error{color:#B3261E}.done{background:#E3F4EC;border-radius:12px;padding:12px 16px}
+[hidden]{display:none!important}
+</style></head>
+<body><main>
+<h1>Delete your CapitUp account</h1>
+<p>This page deletes your account in the CapitUp app. You can also do it in the app: <strong>Profile &gt; Privacy &gt;
+Delete account</strong>.</p>
+
+<h2>What happens</h2>
+<ul>
+<li>Your account is closed at once and you are signed out on every phone.</li>
+<li>After 7 days we erase your profile, family members, nominees, uploaded documents, the details read from them, your
+questions and answers, and your notifications. Signing in again within those 7 days cancels the deletion.</li>
+<li>If you were linked to your employer's group health cover, the employer's own record stays with them; your link to
+it and your contact details are removed.</li>
+<li>We keep a short security record (that an account was deleted, and when) where the law requires it. It contains no
+documents.</li>
+</ul>
+
+<h2>Delete it now</h2>
+<form id="ask" novalidate>
+  <label for="identifier">Mobile number or email you sign in with</label>
+  <input id="identifier" name="identifier" autocomplete="username" inputmode="email" maxlength="320" required
+         placeholder="98765 43210 or you@example.com">
+  <button type="submit">Send code</button>
+  <p class="msg" id="ask-msg" role="status" aria-live="polite"></p>
+</form>
+
+<form id="confirm" novalidate hidden>
+  <p id="sent-to"></p>
+  <label for="code">6-digit code</label>
+  <input id="code" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="\d{6}" maxlength="6" required>
+  <button type="submit" class="danger">Delete my account</button>
+  <p class="msg" id="confirm-msg" role="status" aria-live="polite"></p>
+</form>
+
+<p class="done" id="done" hidden role="status"></p>
+
+<p>Questions? See our <a href="/privacy">Privacy Policy</a>.</p>
+</main>
+<script>
+(function () {
+  var api = "/api/v1";
+  var messages = {
+    invalid_identifier: "Enter a valid mobile number or email address.",
+    otp_cooldown: "Please wait a minute before asking for another code.",
+    rate_limited: "Too many tries. Please wait a while and try again.",
+    otp_invalid: "That code is wrong or has expired. Ask for a new one.",
+    account_not_found: "There is no CapitUp account with this mobile number or email, so there is nothing to delete."
+  };
+  var identifier = "";
+
+  function show(el, text, isError) {
+    el.textContent = text;
+    el.className = "msg" + (isError ? " error" : "");
+  }
+
+  function post(path, body) {
+    return fetch(api + path, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (r.ok) return data;
+        var err = (data && data.error) || {};
+        throw new Error(messages[err.code] || err.message || "Something went wrong. Please try again.");
+      });
+    });
+  }
+
+  document.getElementById("ask").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var msg = document.getElementById("ask-msg");
+    var button = e.target.querySelector("button");
+    var value = document.getElementById("identifier").value.trim();
+    if (value.length < 5) return show(msg, messages.invalid_identifier, true);
+    button.disabled = true;
+    show(msg, "Sending…", false);
+    post("/auth/otp/request", {identifier: value}).then(function (data) {
+      identifier = data.identifier;
+      show(msg, "", false);
+      document.getElementById("sent-to").textContent = data.channel === "email"
+        ? "We emailed a code to " + data.identifier + "."
+        : "We sent a code on WhatsApp to " + data.identifier + ".";
+      document.getElementById("confirm").hidden = false;
+      document.getElementById("code").focus();
+    }).catch(function (err) {
+      show(msg, err.message, true);
+    }).then(function () { button.disabled = false; });
+  });
+
+  document.getElementById("confirm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var msg = document.getElementById("confirm-msg");
+    var button = e.target.querySelector("button");
+    var code = document.getElementById("code").value.trim();
+    if (!/^\d{6}$/.test(code)) return show(msg, "Enter the 6-digit code.", true);
+    button.disabled = true;
+    show(msg, "Deleting…", false);
+    post("/auth/delete-account", {identifier: identifier, code: code}).then(function (data) {
+      document.getElementById("ask").hidden = true;
+      document.getElementById("confirm").hidden = true;
+      var done = document.getElementById("done");
+      done.textContent = "Your account is closed. Your data will be erased in " + data.days_until_erased +
+        (data.days_until_erased === 1 ? " day" : " days") + ". Signing in to the app before then cancels this.";
+      done.hidden = false;
+    }).catch(function (err) {
+      show(msg, err.message, true);
+      button.disabled = false;
+    });
+  });
+})();
+</script>
+</body></html>

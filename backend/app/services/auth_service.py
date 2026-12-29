@@ -18,6 +18,7 @@ from app.core.security import (
     now_utc,
 )
 from app.models import OtpChallenge, RefreshToken, User
+from app.services.account_service import DELETION_GRACE_DAYS
 from app.services.audit import audit
 from app.services.contact_consent import set_contact_consent
 from app.services.gmc import link_user_at_login
@@ -76,8 +77,14 @@ def request_otp(db: Session, raw_identifier: str, ip: str | None) -> OtpChalleng
 def verify_otp(
     db: Session, raw_identifier: str, code: str, consent: bool, ip: str | None, contact_consent: bool = False
 ) -> tuple[User, bool]:
-    s = get_settings()
     identifier = normalise_identifier(raw_identifier)
+    _consume_login_code(db, identifier, code, ip)
+    return sign_in(db, identifier, consent, ip, contact_consent=contact_consent)
+
+
+def _consume_login_code(db: Session, identifier: str, code: str, ip: str | None) -> None:
+    """Check a login code for an already normalised identifier and mark it used, or raise `otp_invalid`."""
+    s = get_settings()
     limiter.hit(f"otp-verify:ip:{ip}", limit=60, window_seconds=3600)
     challenge = db.scalar(
         select(OtpChallenge)
@@ -94,7 +101,26 @@ def verify_otp(
         raise invalid
     challenge.consumed_at = now_utc()
 
-    return sign_in(db, identifier, consent, ip, contact_consent=contact_consent)
+
+def delete_account_from_web(db: Session, raw_identifier: str, code: str, ip: str | None) -> int:
+    """The public deletion page (Play requires one outside the app): delete the account behind a mobile number or
+    email once its login code is confirmed. Same effect as Delete account in the app: disabled and signed out
+    everywhere now, erased after the grace period. Signs nobody in and never creates an account.
+    Returns the days left until the data is erased."""
+    identifier = normalise_identifier(raw_identifier)
+    _consume_login_code(db, identifier, code, ip)
+    field = User.email if "@" in identifier else User.phone
+    user = db.scalar(select(User).where(field == identifier))
+    if user is None:
+        db.commit()  # the code is used up either way
+        raise AppError("account_not_found", "No CapitUp account uses this mobile number or email", 404)
+    if user.deletion_requested_at is None:  # asking twice keeps the first date
+        user.deletion_requested_at = now_utc()
+        audit(db, "account_deletion_requested", user.id, ip=ip, source="web")
+    revoke_all(db, user.id)
+    db.commit()
+    elapsed = (now_utc() - user.deletion_requested_at).days
+    return max(DELETION_GRACE_DAYS - elapsed, 0)
 
 
 def _email_link_identifier(user: User) -> str:

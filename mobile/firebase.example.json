@@ -2,5 +2,7 @@
   "FIREBASE_PROJECT_ID": "your-project-id",
   "FIREBASE_SENDER_ID": "your-project-number",
   "FIREBASE_ANDROID_APP_ID": "1:your-project-number:android:xxxxxxxxxxxxxxxxxxxxxx",
-  "FIREBASE_API_KEY": "AIza..."
+  "FIREBASE_API_KEY": "AIza...",
+  "FIREBASE_IOS_APP_ID": "1:your-project-number:ios:xxxxxxxxxxxxxxxxxxxxxx",
+  "FIREBASE_IOS_API_KEY": "AIza... (API_KEY in GoogleService-Info.plist; leave out to use FIREBASE_API_KEY)"
 }

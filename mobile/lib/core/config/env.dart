@@ -78,6 +78,10 @@ class Env {
   static const firebaseAndroidAppId = String.fromEnvironment('FIREBASE_ANDROID_APP_ID');
   static const firebaseIosAppId = String.fromEnvironment('FIREBASE_IOS_APP_ID');
 
+  /// Firebase creates a separate key for the iOS app (GoogleService-Info.plist → API_KEY). Falls back to
+  /// FIREBASE_API_KEY when unset; that only works if the Android key isn't restricted to Android apps.
+  static const firebaseIosApiKey = String.fromEnvironment('FIREBASE_IOS_API_KEY');
+
   // Legal pages are served by the backend (/privacy, /terms), so they work as soon as the API is live.
   static const String _privacyUrl = String.fromEnvironment('PRIVACY_URL');
   static const String _termsUrl = String.fromEnvironment('TERMS_URL');
