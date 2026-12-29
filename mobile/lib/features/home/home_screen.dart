@@ -187,6 +187,8 @@ class _Header extends ConsumerWidget {
                   child: Container(
                     width: 42,
                     height: 42,
+                    // Without this the unread Badge's Stack leaves the icon in the top-left corner.
+                    alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       shape: BoxShape.circle,
@@ -296,7 +298,7 @@ class _Services extends ConsumerWidget {
       ServiceTile(
         icon: Icons.groups_rounded,
         label: t.nominees,
-        color: AppColors.primaryDark,
+        color: AppColors.primary,
         onTap: () => withPolicy('/nominees', empty: 'Add a policy first to record its nominees.'),
       ),
       ServiceTile(

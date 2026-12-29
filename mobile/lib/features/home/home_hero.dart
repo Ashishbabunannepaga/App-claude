@@ -31,7 +31,9 @@ Future<String?> pickPolicy(BuildContext context, WidgetRef ref, {Set<String>? ty
   return showModalBottomSheet<String>(
     context: context,
     showDragHandle: true,
-    builder: (_) => SafeArea(
+    // Above the floating nav bar, which would otherwise cover the list.
+    useRootNavigator: true,
+    builder: (sheet) => SafeArea(
       child: ListView(
         shrinkWrap: true,
         children: [
@@ -47,7 +49,7 @@ Future<String?> pickPolicy(BuildContext context, WidgetRef ref, {Set<String>? ty
               ),
               title: Text(p.displayName),
               subtitle: Text(p.planName ?? policyTypeLabel(p.policyType)),
-              onTap: () => Navigator.pop(context, p.id),
+              onTap: () => Navigator.pop(sheet, p.id),
             ),
         ],
       ),
