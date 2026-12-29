@@ -31,7 +31,7 @@ Goal: Google Play release under CapitUp's organisation account (D-U-N-S on file)
 | `docs/` | This file, setup guide, blueprint, roadmap, troubleshooting, screenshots |
 | `tools/` | Brand/icon generation, demo data and screenshot scripts |
 | `docker-compose.yml` | Local Postgres (pgvector) + Redis only |
-| `.github/workflows/` | `ci.yml` (tests on every PR), `android-apk.yml` (installable APK) |
+| `.github/workflows/` | `ci.yml` (tests on every PR), `android-apk.yml` (installable APK, optionally sent to testers via Firebase App Distribution) |
 
 Other docs: [`SETUP.md`](SETUP.md) (install and run, Windows included) ·
 [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) · [`01-technical-blueprint.md`](01-technical-blueprint.md) (original design) ·
