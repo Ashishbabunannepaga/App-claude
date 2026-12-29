@@ -196,7 +196,7 @@ Change a colour once in `app_colors.dart` and the whole app follows.
 1. Host the backend (e.g. AWS Mumbai region or Render/Railway for the beta) with a real database and storage bucket.
 2. Set the production settings listed in the README (*Needs your accounts / keys before launch*). The server refuses
    to start in production while any demo-only setting is still on — that is deliberate.
-3. Build the store versions: `flutter build appbundle` (Android) and archive in Xcode (iOS).
+3. Build the store versions: `flutter build appbundle` (Android, with the settings in `replica/deploy.md`; without them the app stops at start-up) and archive in Xcode (iOS).
 4. Fill in the store listings, privacy forms and screenshots (`tools/demo/` can regenerate screenshots).
 
 ## 11. Working with Claude effectively

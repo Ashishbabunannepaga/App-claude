@@ -88,7 +88,10 @@ class ProfileScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
           Center(
-            child: Text('${Brand.name} · v0.4.0', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            child: Text(
+              '${Brand.name} · v${Env.appVersion}',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+            ),
           ),
         ],
       ),
