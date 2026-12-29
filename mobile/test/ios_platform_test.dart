@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insureiq/core/push/push_service.dart';
@@ -8,6 +9,21 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('fresh install (iOS keeps Keychain items after the app is deleted)', () {
+    setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.iOS);
+    tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    test('an Android update keeps the user signed in', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      FlutterSecureStorage.setMockInitialValues({'access_token': 'a', 'refresh_token': 'r'});
+      SharedPreferences.setMockInitialValues({});
+      final storage = TokenStorage();
+
+      await storage.clearIfFreshInstall(await SharedPreferences.getInstance());
+
+      expect(await storage.accessToken, 'a');
+      expect(await storage.refreshToken, 'r');
+    });
+
     test('tokens left behind by an earlier install are dropped', () async {
       FlutterSecureStorage.setMockInitialValues({'access_token': 'old-a', 'refresh_token': 'old-r'});
       SharedPreferences.setMockInitialValues({});

@@ -27,8 +27,10 @@ class TokenStorage {
 
   /// iOS keeps Keychain items after the app is deleted, so a reinstall (or a new owner of a second-hand phone
   /// restored from backup) would open signed in to the old account. Shared preferences are deleted with the app,
-  /// so a missing marker means a fresh install: drop any tokens left behind, then set the marker.
+  /// so a missing marker means a fresh install: drop any tokens left behind, then set the marker. iOS only: on other
+  /// platforms an existing install has no marker yet, and clearing would sign it out on update.
   Future<void> clearIfFreshInstall(SharedPreferences prefs) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return;
     if (prefs.getBool(installMarker) ?? false) return;
     try {
       await clear();
