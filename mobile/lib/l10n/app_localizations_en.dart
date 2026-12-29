@@ -1613,6 +1613,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusExpired => 'Expired';
 
   @override
+  String get daysUnit => 'days';
+
+  @override
   String get datesMissing => 'Dates missing';
 
   @override

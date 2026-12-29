@@ -477,6 +477,7 @@
   "statusActive": "चालू",
   "endsInDays": "{days} दिन में खत्म",
   "statusExpired": "खत्म हो गई",
+  "daysUnit": "दिन",
   "datesMissing": "तारीखें नहीं हैं",
   "daysLeft": "{days} दिन बाकी",
   "checkupTitle": "आपके बीमा की जाँच",

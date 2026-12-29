@@ -13,6 +13,8 @@ if "access_token" not in r:
         "  REVIEW_LOGIN_CODE=246810"
     )
 c.headers["Authorization"] = "Bearer " + r["access_token"]
+# Asking questions needs AI-processing consent (a separate, explicit opt-in from the login consent).
+c.patch("/me", json={"ai_consent": True}).raise_for_status()
 c.patch("/me", json={"full_name": "Asha Rao", "city": "Bengaluru", "state": "Karnataka", "date_of_birth": "1990-06-14"})
 fam = {}
 for rel, name, dob in [("self", "Asha Rao", "1990-06-14"), ("spouse", "Ravi Rao", "1988-02-03"),
