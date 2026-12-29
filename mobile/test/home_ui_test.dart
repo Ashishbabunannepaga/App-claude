@@ -45,17 +45,19 @@ Widget _app(SharedPreferences prefs) {
       sharedPrefsProvider.overrideWithValue(prefs),
       policiesProvider.overrideWith((ref) async => [_policy('1', 'Star Health'), _policy('2', 'Care Health')]),
       unreadCountProvider.overrideWith((ref) async => 3),
-      portfolioProvider.overrideWith((ref) async => PortfolioSummary.fromJson({
-        'total_policies': 2,
-        'active_policies': 2,
-        'expiring_soon': 0,
-        'pending_verification': 0,
-        'total_annual_premium': 0.0,
-        'health_cover': 1000000.0,
-        'life_cover': 0.0,
-        'by_type': {'health': 2},
-        'upcoming_renewals': <Object>[],
-      })),
+      portfolioProvider.overrideWith(
+        (ref) async => PortfolioSummary.fromJson({
+          'total_policies': 2,
+          'active_policies': 2,
+          'expiring_soon': 0,
+          'pending_verification': 0,
+          'total_annual_premium': 0.0,
+          'health_cover': 1000000.0,
+          'life_cover': 0.0,
+          'by_type': {'health': 2},
+          'upcoming_renewals': <Object>[],
+        }),
+      ),
       insightsProvider.overrideWith((ref) async => Insights.fromJson({'insights': <Object>[], 'disclaimer': ''})),
     ],
     child: MaterialApp.router(
@@ -93,7 +95,10 @@ void main() {
     final circle = find.ancestor(
       of: icon,
       matching: find.byWidgetPredicate(
-        (w) => w is Container && w.decoration is BoxDecoration && (w.decoration! as BoxDecoration).shape == BoxShape.circle,
+        (w) =>
+            w is Container &&
+            w.decoration is BoxDecoration &&
+            (w.decoration! as BoxDecoration).shape == BoxShape.circle,
       ),
     );
     expect(find.text('3'), findsOneWidget);
