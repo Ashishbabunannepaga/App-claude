@@ -141,10 +141,17 @@ class _LoginEmailField extends ConsumerWidget {
               style: email == null ? TextStyle(color: AppColors.textSecondary) : null,
             ),
           ),
-          TextButton(
-            key: const Key('login-email-edit'),
-            onPressed: () => context.push('/settings/email'),
-            child: Text(email == null ? context.l10n.addEmail : context.l10n.changeEmail),
+          // Shrinks instead of overflowing on narrow screens with large text or longer languages.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 140),
+            child: TextButton(
+              key: const Key('login-email-edit'),
+              onPressed: () => context.push('/settings/email'),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(email == null ? context.l10n.addEmail : context.l10n.changeEmail),
+              ),
+            ),
           ),
         ],
       ),

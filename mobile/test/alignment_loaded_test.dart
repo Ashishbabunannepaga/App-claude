@@ -23,6 +23,26 @@ import 'package:insureiq/features/policy/presentation/add_policy_screen.dart';
 import 'package:insureiq/features/policy/presentation/nominees_screen.dart';
 import 'package:insureiq/features/policy/presentation/policy_detail_screen.dart';
 
+import 'package:insureiq/features/account/presentation/family_screen.dart';
+import 'package:insureiq/features/account/presentation/notifications_screen.dart';
+import 'package:insureiq/features/account/presentation/login_email_screen.dart';
+import 'package:insureiq/features/assistant/ask_screen.dart';
+import 'package:insureiq/features/auth/presentation/login_screen.dart';
+import 'package:insureiq/features/auth/presentation/onboarding_screen.dart';
+import 'package:insureiq/features/auth/presentation/profile_setup_screen.dart';
+import 'package:insureiq/features/coverage/coverage_report_screen.dart';
+import 'package:insureiq/features/explore/coming_soon_screen.dart';
+import 'package:insureiq/features/explore/explore_screen.dart';
+import 'package:insureiq/features/gmc/cover_analysis_screen.dart';
+import 'package:insureiq/features/gmc/ecards_screen.dart';
+import 'package:insureiq/features/gmc/fetch_cover_screen.dart';
+import 'package:insureiq/features/group/consolidated_screen.dart';
+import 'package:insureiq/features/insights/insights_screen.dart';
+import 'package:insureiq/features/policy/presentation/clauses_screen.dart';
+import 'package:insureiq/features/portfolio/compare_screen.dart';
+import 'package:insureiq/features/policy/presentation/policy_form_screen.dart';
+import 'package:insureiq/features/policy/presentation/policy_health_screen.dart';
+import 'package:insureiq/features/rewards/rewards_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'coverage_test.dart' show FakeCoverageRepo;
@@ -163,6 +183,28 @@ void main() {
     'support': () => const SupportScreen(),
     'privacy': () => const PrivacyScreen(),
     'notification settings': () => const NotificationSettingsScreen(),
+    'login': () => const LoginScreen(),
+    'onboarding': () => const OnboardingScreen(),
+    'profile setup': () => const ProfileSetupScreen(),
+    'edit profile': () => const EditProfileScreen(),
+    'login email': () => const LoginEmailScreen(),
+    'family': () => const FamilyScreen(),
+    'notifications': () => const NotificationsScreen(),
+    'rewards': () => const RewardsScreen(),
+    'explore': () => const ExploreScreen(),
+    'coming soon': () => const ComingSoonScreen(),
+    'compare select': () => const CompareSelectScreen(),
+    'compare': () => const CompareScreen(ids: 'd1,d2'),
+    'consolidated': () => const ConsolidatedScreen(),
+    'insights': () => const InsightsScreen(),
+    'fetch cover': () => const FetchCoverScreen(),
+    'e-cards': () => const ECardsScreen(),
+    'cover analysis': () => const CoverAnalysisScreen(policyId: 'd1'),
+    'manual policy form': () => const PolicyFormScreen(mode: PolicyFormMode.manual),
+    'coverage report': () => const CoverageReportScreen(initialType: 'health'),
+    'clauses': () => const ClausesScreen(policyId: 'd1'),
+    'policy health': () => const PolicyHealthScreen(policyId: 'd1'),
+    'ask': () => const AskScreen(policyId: 'd1'),
   };
 
   for (final entry in screens.entries) {

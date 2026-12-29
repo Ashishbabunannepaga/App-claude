@@ -41,7 +41,11 @@ class NotificationsScreen extends ConsumerWidget {
               ref.invalidate(notificationsProvider);
               ref.invalidate(unreadCountProvider);
             },
-            child: Text(context.l10n.markAllRead),
+            // Shrinks instead of pushing past the edge in longer languages.
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(context.l10n.markAllRead)),
+            ),
           ),
         ],
       ),
