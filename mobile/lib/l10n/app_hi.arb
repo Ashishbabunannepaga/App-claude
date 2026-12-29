@@ -644,5 +644,11 @@
   "soonHospitals": "आपके पास के नेटवर्क अस्पताल",
   "soonHospitalsBody": "अपनी पॉलिसी के कैशलेस अस्पताल नक्शे पर देखें।",
   "soonFamilyCards": "परिवार के ई-कार्ड",
-  "soonFamilyCardsBody": "कवर किए गए परिवार के सदस्यों के फ़ोन पर ई-कार्ड साझा करें।"
+  "soonFamilyCardsBody": "कवर किए गए परिवार के सदस्यों के फ़ोन पर ई-कार्ड साझा करें।",
+  "factTpa": "TPA (आपके क्लेम देखता है)",
+  "factRoomRent": "कमरे का किराया",
+  "factCopay": "को-पेमेंट",
+  "factFirstDays": "पहले 30 दिन",
+  "factPreExisting": "पहले से मौजूद बीमारियाँ",
+  "factMaternity": "मैटरनिटी का इंतज़ार"
 }
