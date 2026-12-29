@@ -448,6 +448,7 @@ class LanguageTile extends ConsumerWidget {
       onTap: () async {
         final picked = await showModalBottomSheet<String>(
           context: context,
+          useRootNavigator: true,
           showDragHandle: true,
           builder: (c) => SafeArea(
             child: ListView(
@@ -495,6 +496,7 @@ class AppLanguageTile extends ConsumerWidget {
       onTap: () async {
         final picked = await showModalBottomSheet<Locale>(
           context: context,
+          useRootNavigator: true,
           showDragHandle: true,
           builder: (c) => SafeArea(
             child: Column(
@@ -541,6 +543,7 @@ class AppearanceTile extends ConsumerWidget {
       onTap: () async {
         final picked = await showModalBottomSheet<ThemeMode>(
           context: context,
+          useRootNavigator: true,
           showDragHandle: true,
           builder: (c) => SafeArea(
             child: Column(

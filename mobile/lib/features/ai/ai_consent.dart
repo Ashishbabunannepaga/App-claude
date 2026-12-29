@@ -16,6 +16,7 @@ Future<bool> ensureAiConsent(BuildContext context, WidgetRef ref) async {
   if (hasAiConsent(ref)) return true;
   final yes = await showModalBottomSheet<bool>(
     context: context,
+    useRootNavigator: true,
     showDragHandle: true,
     isScrollControlled: true,
     builder: (c) => const _AiConsentSheet(),
