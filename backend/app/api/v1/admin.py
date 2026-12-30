@@ -14,12 +14,14 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from app.api.deps import DB, client_ip
+from app.api.tenancy import AdminOrgScope, scoped
 from app.core.config import get_settings
 from app.core.errors import AppError, NotFound
 from app.core.security import now_utc
-from app.models import Document, Notification, Policy, QaMessage, SupportRequest, User
+from app.models import Document, Member, Notification, Policy, QaMessage, SupportRequest, User
 from app.processing.extraction import KEY_FIELDS
 from app.services.audit import audit
+from app.services.gmc import release_member_link
 from app.storage import get_storage
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -219,3 +221,15 @@ def record_review(policy_id: uuid.UUID, body: ReviewResult, db: DB, request: Req
     audit(db, "policy_reviewed", policy.user_id, "policy", policy.id, ip=client_ip(request), outcome=body.outcome)
     db.commit()
     return {"id": str(policy.id), "outcome": policy.review_outcome, "reviewed_at": policy.reviewed_at}
+
+
+@router.post("/organisations/{organisation_id}/members/{member_id}/release", dependencies=[Admin])
+def release_member(organisation_id: uuid.UUID, member_id: uuid.UUID, db: DB) -> dict:
+    """Undo a claim made by the wrong account, so the real person can fetch their company cover."""
+    scope = AdminOrgScope(organisation_id)
+    member = db.scalar(scoped(select(Member).where(Member.id == member_id), Member, scope))
+    if member is None:
+        raise NotFound("Member")
+    released = release_member_link(db, member)
+    db.commit()
+    return {"released": released}

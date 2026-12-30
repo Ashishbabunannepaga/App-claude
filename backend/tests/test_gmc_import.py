@@ -644,3 +644,18 @@ def test_import_keeps_the_number_and_a_relative_cannot_take_the_employees_accoun
         db.flush()
         link_user_at_login(db, user, phone)
         assert family["T1-m1"].user_id == user.id and family["T1-m2"].user_id is None
+
+
+def test_a_link_made_in_the_app_survives_the_next_import(source):
+    do_import(source)
+    with SessionLocal() as db:
+        member = db.scalar(select(Member).where(Member.employee_id == "E001"))
+        user = User(phone="+919700000001")  # not the roster's number
+        db.add(user)
+        db.flush()
+        member.user_id, member.link_status, user.organisation_id = user.id, "linked", member.organisation_id
+        db.commit()
+        user_id = user.id
+    do_import(source)
+    with SessionLocal() as db:
+        assert db.scalar(select(Member.user_id).where(Member.employee_id == "E001")) == user_id

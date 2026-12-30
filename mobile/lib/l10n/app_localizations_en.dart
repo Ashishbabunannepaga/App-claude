@@ -329,7 +329,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get faqSafeA =>
-      'Your documents are stored encrypted and only you can see them. We never sell your data, and we never share your documents with insurers or outside agents. CapitUp\'s own insurance team sees your name, number and renewal dates only if you turn on \"CapitUp may contact me\".';
+      'Your documents are stored encrypted and only you can see them. We never sell your data, and we never share your documents with insurers or outside agents. CapitUp\'s own insurance team sees your name, number, city, e-mail and policy summaries, and your employer and employee ID if you linked company cover, only if you turn on \"CapitUp may contact me\".';
 
   @override
   String get faqAiQ => 'How does the AI answer my questions?';

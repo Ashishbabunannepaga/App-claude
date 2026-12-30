@@ -136,7 +136,7 @@
   "contactConsentTitle": "CapitUp may contact me",
   "contactConsentHelp": "Our insurance team may call or message you about renewals and better cover. Off by default; turn off any time.",
   "faqSafeQ": "Is my data safe?",
-  "faqSafeA": "Your documents are stored encrypted and only you can see them. We never sell your data, and we never share your documents with insurers or outside agents. CapitUp's own insurance team sees your name, number and renewal dates only if you turn on \"CapitUp may contact me\".",
+  "faqSafeA": "Your documents are stored encrypted and only you can see them. We never sell your data, and we never share your documents with insurers or outside agents. CapitUp's own insurance team sees your name, number, city, e-mail and policy summaries, and your employer and employee ID if you linked company cover, only if you turn on \"CapitUp may contact me\".",
   "faqAiQ": "How does the AI answer my questions?",
   "faqAiA": "It reads only your own policy document and shows the page its answer came from. If the answer is not in your document it will say so instead of guessing.",
   "faqWrongQ": "The details extracted from my policy are wrong. What do I do?",

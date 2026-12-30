@@ -11,7 +11,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.crypto import normalise_email, normalise_phone, pii_hash
-from app.models import Certificate, FamilyMember, MasterPolicy, Member, Policy, User
+from app.models import Certificate, FamilyMember, MasterPolicy, Member, Organisation, Policy, User
+from app.services.audit import audit
 
 ACTIVE_CERT_STATUSES = {"NEW", "ACTIVE", "REACTIVATED"}
 RELATIONS = ("self", "spouse", "child", "parent", "other")
@@ -180,6 +181,44 @@ def _employees(db: Session, members: list[Member]) -> set[uuid.UUID]:
             )
         )
     )
+
+
+def work_links(db: Session, user_ids: list[uuid.UUID]) -> dict[uuid.UUID, tuple[str, str]]:
+    """Company name and employee number of each of these accounts that has claimed company cover."""
+    if not user_ids:
+        return {}
+    rows = db.execute(
+        select(Member, Organisation.name)
+        .join(Organisation, Organisation.id == Member.organisation_id)
+        .where(Member.user_id.in_(user_ids))
+    )
+    return {member.user_id: (company, member.number) for member, company in rows}
+
+
+def linked_numbers(db: Session, user_ids: list[uuid.UUID]) -> dict[uuid.UUID, str | None]:
+    if not user_ids:
+        return {}
+    return dict(db.execute(select(User.id, User.phone).where(User.id.in_(user_ids))).all())
+
+
+def release_member_link(db: Session, member: Member) -> bool:
+    """Take a roster entry back from an account: its copies of the company cover go with it."""
+    user = db.get(User, member.user_id) if member.user_id else None
+    if user is None:
+        return False
+    for cert in db.scalars(select(Certificate).where(Certificate.member_id == member.id)):
+        policy = db.get(Policy, cert.policy_id) if cert.policy_id else None
+        cert.policy_id = None
+        db.flush()
+        if policy is not None and policy.user_id == user.id:
+            db.delete(policy)
+    member.user_id = None
+    member.link_status = "unlinked"
+    if user.organisation_id == member.organisation_id and user.org_role == "employee":
+        user.organisation_id = None
+        user.org_role = None
+    audit(db, "gmc_link_released", user.id, entity="member", entity_id=member.id)
+    return True
 
 
 def link_user_at_login(db: Session, user: User, identifier: str) -> None:

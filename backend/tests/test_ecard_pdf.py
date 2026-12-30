@@ -158,3 +158,19 @@ def test_storage_down_is_a_retry_not_a_crash(client, monkeypatch, two_companies)
 def test_switched_off_means_no_card(client, monkeypatch, two_companies):
     monkeypatch.setattr(ecard_files, "get_source", lambda: None)
     assert get(client, *two_companies["ACME"]).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "key,policy",
+    [
+        ("ecards/ACME\xa0LTD/GMC_2026_001/BASE/E001.pdf", "GMC/2026/001"),  # folder typed with odd spaces
+        ("ecards/ACME_LTD/4016X1234500000/BASE/E001.pdf", "4016/X/12345/00/000"),
+        ("ecards/ACME_LTD/100000000001/BASE/E001.pdf", "100000000001 4016/X/1"),
+    ],
+)
+def test_folders_written_differently_from_the_roster(key, policy):
+    assert keys_for(key, policy=policy) == [key]
+
+
+def test_one_of_two_policy_numbers_never_opens_another_companys_folder():
+    assert keys_for("ecards/OTHER_CO/100000000001/BASE/E001.pdf", policy="100000000001 4016/X/1") == []

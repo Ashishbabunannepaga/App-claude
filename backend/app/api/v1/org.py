@@ -19,6 +19,7 @@ from app.core.crypto import PiiDecryptError, decrypt_pii, mask_email
 from app.core.errors import NotFound
 from app.models import Certificate, MasterPolicy, Member, Organisation
 from app.services.audit import audit
+from app.services.gmc import linked_numbers
 
 router = APIRouter(tags=["organisation"])
 
@@ -61,6 +62,7 @@ class MemberOut(BaseModel):
     email_masked: str | None
     status: str
     linked: bool
+    app_phone_masked: str | None = None
 
 
 def _safe(blob: bytes | None) -> str | None:
@@ -70,8 +72,9 @@ def _safe(blob: bytes | None) -> str | None:
         return None
 
 
-def _member_out(m: Member) -> MemberOut:
+def _member_out(m: Member, app_phone: str | None = None) -> MemberOut:
     return MemberOut(
+        app_phone_masked=mask_phone(app_phone),
         id=m.id,
         employee_id=m.number,
         full_name=m.full_name,
@@ -183,4 +186,6 @@ def admin_org_members(organisation_id: uuid.UUID, db: DB, request: Request) -> l
         actor="admin_token",
     )
     db.commit()
-    return [_member_out(m) for m in members]
+    # Staff also see the number each person signs in with: the roster often has none. Never shown to the employer.
+    numbers = linked_numbers(db, [m.user_id for m in members if m.user_id])
+    return [_member_out(m, numbers.get(m.user_id)) for m in members]

@@ -58,7 +58,7 @@ class Settings(BaseSettings):
     review_login_code: str | None = None
     privacy_policy_version: str = "2026-10-01"
     # Version of the optional "CapitUp may contact me" text the user agreed to.
-    contact_consent_version: str = "2026-11-10"
+    contact_consent_version: str = "2026-12-30"
     # Version of the optional "let CapitUp AI read my policies" consent. Without it, nothing of the user's is ever
     # sent to an AI or embedding provider: uploads get a basic on-server reading and Ask AI stays off.
     ai_consent_version: str = "2026-12-08"

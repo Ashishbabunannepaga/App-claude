@@ -72,6 +72,7 @@ class PolicyDetailScreen extends ConsumerWidget {
                 _AnalyseWithAiCard(policy: p),
               const SizedBox(height: AppSpacing.md),
               _Actions(policy: p),
+              if (!p.isGroup) const ContactConsentCard(),
               if (p.policyType != 'other') ...[
                 const SizedBox(height: AppSpacing.md),
                 Card(
@@ -286,6 +287,36 @@ class _Actions extends StatelessWidget {
 }
 
 /// Shown on a document-based policy that was read with local rules only (AI was off at upload).
+/// Offered on the client's own policies, never on employer cover, to those who haven't chosen yet. Off until they
+/// turn it on; nothing else depends on it.
+class ContactConsentCard extends ConsumerWidget {
+  const ContactConsentCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(authControllerProvider).user;
+    if (user == null || user.contactConsent) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: Card(
+        child: SwitchListTile(
+          key: const Key('policy-contact-consent'),
+          value: false,
+          onChanged: (v) async {
+            try {
+              await ref.read(authControllerProvider.notifier).updateProfile({'contact_consent': v});
+            } on ApiException catch (e) {
+              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+            }
+          },
+          title: Text(context.l10n.contactConsentTitle),
+          subtitle: Text(context.l10n.contactConsentHelp),
+        ),
+      ),
+    );
+  }
+}
+
 class _AnalyseWithAiCard extends ConsumerStatefulWidget {
   const _AnalyseWithAiCard({required this.policy});
   final Policy policy;

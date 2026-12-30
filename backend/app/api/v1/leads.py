@@ -26,6 +26,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.models import Policy, SupportRequest, User
 from app.services.audit import audit
+from app.services.gmc import work_links
 
 router = APIRouter(prefix="/partner/leads", tags=["leads"])
 
@@ -62,6 +63,9 @@ class Lead(BaseModel):
     email: str | None = None
     city: str | None = None
     state: str | None = None
+    # The company cover this account is linked to, if any: who the person is at work. Never their company policy.
+    employer: str | None = None
+    employee_id: str | None = None
     contact_consent_at: datetime | None = None
     contact_consent_version: str | None = None
     next_renewal_date: date | None = None
@@ -150,6 +154,8 @@ def leads_page(db: Session, cursor: str | None, limit: int) -> LeadPage:
         ):
             expert[r.user_id] = r  # ordered oldest first: the latest open request wins
 
+    work = work_links(db, active_ids)
+
     today = date.today()
     items: list[Lead] = []
     for u, at in rows:
@@ -166,6 +172,8 @@ def leads_page(db: Session, cursor: str | None, limit: int) -> LeadPage:
                     email=u.email,
                     city=u.city,
                     state=u.state,
+                    employer=work[u.id][0] if u.id in work else None,
+                    employee_id=work[u.id][1] if u.id in work else None,
                     contact_consent_at=u.contact_consent_at,
                     contact_consent_version=u.contact_consent_version,
                     next_renewal_date=min(upcoming) if upcoming else None,
