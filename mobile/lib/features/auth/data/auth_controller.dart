@@ -4,12 +4,22 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import 'auth_repository.dart';
 
-enum AuthStatus { unknown, signedOut, signedIn }
+enum AuthStatus {
+  unknown,
+  signedOut,
+  signedIn,
+
+  /// There is a saved session but the server could not be reached to open it.
+  unreachable,
+}
 
 class AuthState {
-  const AuthState(this.status, [this.user]);
+  const AuthState(this.status, [this.user, this.error]);
   final AuthStatus status;
   final AppUser? user;
+
+  /// Why the session could not be opened, when [status] is [AuthStatus.unreachable].
+  final Object? error;
 
   bool get needsProfile => status == AuthStatus.signedIn && (user?.fullName ?? '').trim().isEmpty;
 }
@@ -28,11 +38,19 @@ class AuthController extends Notifier<AuthState> {
     try {
       final user = await _repo.currentUser();
       state = user == null ? const AuthState(AuthStatus.signedOut) : AuthState(AuthStatus.signedIn, user);
-    } on ApiException {
-      // Stored tokens are kept, so the next launch with connectivity restores the session.
-      // TODO(Week 9): offline-friendly launch screen instead of falling back to login.
-      state = const AuthState(AuthStatus.signedOut);
+    } catch (e) {
+      // Only the server saying no is a sign-out. No connection, a server fault or an unreadable answer (a Wi-Fi
+      // sign-in page) keeps the session and offers to try again.
+      final rejected = e is ApiException && (e.statusCode == 401 || e.statusCode == 403);
+      state = rejected ? const AuthState(AuthStatus.signedOut) : AuthState(AuthStatus.unreachable, null, e);
     }
+  }
+
+  /// Tries again to open the saved session (the button on the start screen).
+  Future<void> retry() async {
+    if (state.status != AuthStatus.unreachable) return;
+    state = const AuthState(AuthStatus.unknown);
+    await _restore();
   }
 
   Future<OtpChallenge> requestOtp(String identifier) => _repo.requestOtp(identifier);

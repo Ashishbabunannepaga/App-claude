@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/locale.dart';
 import '../core/widgets/async_states.dart';
 import '../features/account/presentation/family_screen.dart';
 import '../features/account/presentation/notifications_screen.dart';
@@ -48,6 +49,37 @@ Page<void> _page(GoRouterState s, Widget child) => MaterialPage<void>(
   child: child,
 );
 
+/// Shown while the saved session is opened, and offers a retry when the server can't be reached.
+class SplashScreen extends ConsumerWidget {
+  const SplashScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authControllerProvider);
+    return Scaffold(
+      body: auth.status == AuthStatus.unreachable
+          ? Column(
+              children: [
+                Expanded(
+                  child: ErrorView(
+                    error: auth.error!,
+                    onRetry: () => ref.read(authControllerProvider.notifier).retry(),
+                  ),
+                ),
+                // The way out if the problem never clears.
+                SafeArea(
+                  child: TextButton(
+                    onPressed: () => ref.read(authControllerProvider.notifier).logout(),
+                    child: Text(context.l10n.logOut),
+                  ),
+                ),
+              ],
+            )
+          : const LoadingView(),
+    );
+  }
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
   // Only a change that can move the user elsewhere. Refreshing on every profile edit made go_router restore the
@@ -65,7 +97,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final onAuthPage = loc == '/login' || loc == '/otp' || loc == '/welcome';
       final onboarded = ref.read(onboardingDoneProvider);
       return switch (auth.status) {
-        AuthStatus.unknown => loc == '/splash' ? null : '/splash',
+        AuthStatus.unknown || AuthStatus.unreachable => loc == '/splash' ? null : '/splash',
         AuthStatus.signedOut when !onboarded => loc == '/welcome' ? null : '/welcome',
         AuthStatus.signedOut => (onAuthPage && loc != '/welcome') ? null : '/login',
         AuthStatus.signedIn when auth.needsProfile => loc == '/profile-setup' ? null : '/profile-setup',
@@ -73,10 +105,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       };
     },
     routes: [
-      GoRoute(
-        path: '/splash',
-        pageBuilder: (_, s) => _page(s, const Scaffold(body: LoadingView())),
-      ),
+      GoRoute(path: '/splash', pageBuilder: (_, s) => _page(s, const SplashScreen())),
       GoRoute(path: '/welcome', pageBuilder: (_, s) => _page(s, const OnboardingScreen())),
       GoRoute(path: '/login', pageBuilder: (_, s) => _page(s, const LoginScreen())),
       GoRoute(

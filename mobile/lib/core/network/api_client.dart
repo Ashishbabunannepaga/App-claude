@@ -59,7 +59,13 @@ class AuthInterceptor extends QueuedInterceptor {
     // already stored by an earlier refresh; only refresh when the token is unchanged.
     final current = await _tokens.accessToken;
     final usedToken = options.headers['Authorization'] == 'Bearer $current';
-    final ok = current != null && !usedToken ? true : await _refresh();
+    final bool ok;
+    try {
+      ok = current != null && !usedToken ? true : await _refresh();
+    } on DioException catch (e) {
+      // The session could not be checked (no connection, server fault): report that and stay signed in.
+      return handler.next(e);
+    }
     if (!ok) {
       _events.onExpired?.call();
       return handler.next(err);
@@ -68,20 +74,26 @@ class AuthInterceptor extends QueuedInterceptor {
       options.extra['retried'] = true;
       options.headers['Authorization'] = 'Bearer ${await _tokens.accessToken}';
       // Retry on an interceptor-free client: re-entering this queued interceptor would deadlock.
-      handler.resolve(await Dio(_dio.options).fetch(options));
+      handler.resolve(await _plain().fetch(options));
     } on DioException catch (e) {
       handler.next(e);
     }
   }
 
+  /// A client without this interceptor, over the same connection.
+  Dio _plain() => Dio(_dio.options)..httpClientAdapter = _dio.httpClientAdapter;
+
+  /// False when there is no session any more. Throws when that could not be checked.
   Future<bool> _refresh() async {
     final refresh = await _tokens.refreshToken;
     if (refresh == null) return false;
     try {
-      final res = await Dio(_dio.options).post<Map<String, dynamic>>('/auth/refresh', data: {'refresh_token': refresh});
+      final res = await _plain().post<Map<String, dynamic>>('/auth/refresh', data: {'refresh_token': refresh});
       await _tokens.save(access: res.data!['access_token'] as String, refresh: res.data!['refresh_token'] as String);
       return true;
-    } on DioException {
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status != 400 && status != 401 && status != 403 && status != 422) rethrow;
       await _tokens.clear();
       return false;
     }
