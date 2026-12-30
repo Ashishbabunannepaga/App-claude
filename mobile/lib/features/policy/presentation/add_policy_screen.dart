@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
+import '../../documents/saved_documents.dart';
 import '../data/policy_repository.dart';
 import '../../../core/locale.dart';
 
@@ -94,6 +97,14 @@ class _AddPolicyScreenState extends ConsumerState<AddPolicyScreen> {
             morePages: pages.skip(1).toList(),
             onProgress: (p) => mounted ? setState(() => _progress = p) : null,
           );
+      // Kept on the phone straight away, so it opens offline even if reading it fails.
+      if (!kIsWeb) {
+        final keeper = ref.read(documentKeeperProvider);
+        // Several photos become one PDF on the server, so that one has to be downloaded.
+        unawaited(
+          pages.length == 1 ? keeper.keepUploaded(doc.id, bytes, title: name) : keeper.keep(doc.id, title: name),
+        );
+      }
       if (!mounted) return;
       context.pushReplacement('/add/processing/${doc.id}');
     } on ApiException catch (e) {

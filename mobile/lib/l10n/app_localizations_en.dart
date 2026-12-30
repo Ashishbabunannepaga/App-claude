@@ -37,6 +37,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get seeAll => 'See all';
 
   @override
+  String get savedPolicies => 'Saved policies';
+
+  @override
+  String get savedPoliciesEmpty =>
+      'Policy files you upload are kept on this phone, so you can open them without internet.';
+
+  @override
+  String savedOn(String date) {
+    return 'Saved on this phone, $date';
+  }
+
+  @override
+  String get pdfPasswordTitle => 'This PDF has a password';
+
+  @override
+  String get documentNotOpened => 'This file couldn\'t be opened. If it has a password, check it and try again.';
+
+  @override
+  String get openDocument => 'Open';
+
+  @override
+  String get documentNotAvailable => 'Couldn\'t get this document. Check your internet connection and try again.';
+
+  @override
   String get tryAgain => 'Try again';
 
   @override

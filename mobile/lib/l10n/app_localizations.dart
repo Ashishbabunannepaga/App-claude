@@ -146,6 +146,48 @@ abstract class AppLocalizations {
   /// **'See all'**
   String get seeAll;
 
+  /// No description provided for @savedPolicies.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved policies'**
+  String get savedPolicies;
+
+  /// No description provided for @savedPoliciesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy files you upload are kept on this phone, so you can open them without internet.'**
+  String get savedPoliciesEmpty;
+
+  /// No description provided for @savedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone, {date}'**
+  String savedOn(String date);
+
+  /// No description provided for @pdfPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF has a password'**
+  String get pdfPasswordTitle;
+
+  /// No description provided for @documentNotOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'This file couldn\'t be opened. If it has a password, check it and try again.'**
+  String get documentNotOpened;
+
+  /// No description provided for @openDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openDocument;
+
+  /// No description provided for @documentNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t get this document. Check your internet connection and try again.'**
+  String get documentNotAvailable;
+
   /// No description provided for @tryAgain.
   ///
   /// In en, this message translates to:

@@ -14,6 +14,8 @@ import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/onboarding_screen.dart';
 import '../features/auth/presentation/otp_screen.dart';
 import '../features/auth/presentation/profile_setup_screen.dart';
+import '../features/documents/saved_documents.dart';
+import '../features/documents/saved_documents_screens.dart';
 import '../features/coverage/coverage_report_screen.dart';
 import '../features/emergency/emergency_screen.dart';
 import '../features/explore/coming_soon_screen.dart';
@@ -66,6 +68,9 @@ class SplashScreen extends ConsumerWidget {
                     onRetry: () => ref.read(authControllerProvider.notifier).retry(),
                   ),
                 ),
+                // Policy files already on this phone open without the server.
+                if (ref.watch(savedDocumentsProvider).value?.isNotEmpty ?? false)
+                  TextButton(onPressed: () => context.push('/saved'), child: Text(context.l10n.savedPolicies)),
                 // The way out if the problem never clears.
                 SafeArea(
                   child: TextButton(
@@ -97,6 +102,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final onAuthPage = loc == '/login' || loc == '/otp' || loc == '/welcome';
       final onboarded = ref.read(onboardingDoneProvider);
       return switch (auth.status) {
+        AuthStatus.unreachable when loc.startsWith('/saved') => null,
         AuthStatus.unknown || AuthStatus.unreachable => loc == '/splash' ? null : '/splash',
         AuthStatus.signedOut when !onboarded => loc == '/welcome' ? null : '/welcome',
         AuthStatus.signedOut => (onAuthPage && loc != '/welcome') ? null : '/login',
@@ -127,6 +133,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [GoRoute(path: '/profile', pageBuilder: (_, s) => _page(s, const ProfileScreen()))],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/saved',
+        pageBuilder: (_, s) => _page(s, const SavedDocumentsScreen()),
+        routes: [
+          GoRoute(
+            path: ':id',
+            pageBuilder: (_, s) => _page(s, SavedDocumentScreen(documentId: s.pathParameters['id']!)),
           ),
         ],
       ),

@@ -11,7 +11,9 @@ import '../core/security/app_lock.dart';
 import '../core/strings.dart';
 import '../features/account/data/account_repository.dart';
 import '../features/auth/data/auth_controller.dart';
+import '../features/documents/saved_documents.dart';
 import '../features/gmc/gmc_repository.dart';
+import '../features/policy/data/policy_repository.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
@@ -31,6 +33,19 @@ class InsureApp extends ConsumerWidget {
         PushService.registerForUser(ref.read(accountRepositoryProvider), router);
       }
     });
+    // Saved policy files belong to the signed-in account: kept up to date while it is, deleted when it signs out.
+    ref.listen(authControllerProvider.select((a) => (a.status, a.user?.id)), (_, next) {
+      final store = ref.read(savedDocumentStoreProvider);
+      final (status, userId) = next;
+      if (status == AuthStatus.signedOut) store.clear();
+      if (status == AuthStatus.signedIn && userId != null) store.claim(userId);
+    });
+    if (ref.watch(sessionUserIdProvider) != null) {
+      ref.listen(policiesProvider, (_, next) {
+        final policies = next.value;
+        if (policies != null) ref.read(documentKeeperProvider).sync(policies);
+      });
+    }
     return MaterialApp.router(
       title: Brand.name,
       debugShowCheckedModeBanner: false,

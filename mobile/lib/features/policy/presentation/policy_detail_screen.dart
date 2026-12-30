@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +15,7 @@ import '../../../core/widgets/async_states.dart';
 import '../../../core/widgets/policy_card.dart';
 import '../../ai/ai_consent.dart';
 import '../../group/group_widgets.dart';
+import '../../documents/saved_documents.dart';
 import '../data/models.dart';
 import '../data/policy_repository.dart';
 import 'claim_guide.dart';
@@ -455,10 +457,23 @@ class _Menu extends ConsumerWidget {
 
   Future<void> _openDocument(BuildContext context, WidgetRef ref) async {
     try {
+      final keeper = ref.read(documentKeeperProvider);
+      final saved = kIsWeb
+          ? null
+          : await keeper.fetch(policy.documentId!, title: policyTitle(policy, policy.policyType), policyId: policy.id);
+      if (saved != null) {
+        if (context.mounted) await context.push('/saved/${policy.documentId}');
+        return;
+      }
+      // No storage on this device: open the server's copy.
       final url = await ref.read(policyRepositoryProvider).documentUrl(policy.documentId!);
       await launchUrl(url, mode: LaunchMode.inAppBrowserView);
     } on ApiException catch (e) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.documentNotAvailable)));
+      }
     }
   }
 
@@ -482,6 +497,7 @@ class _Menu extends ConsumerWidget {
     if (ok != true) return;
     try {
       await ref.read(policyRepositoryProvider).delete(policy.id);
+      await ref.read(savedDocumentStoreProvider).removeForPolicy(policy.id);
       invalidatePolicies(ref);
       if (context.mounted) context.go('/portfolio');
     } on ApiException catch (e) {
