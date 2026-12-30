@@ -195,6 +195,12 @@ def work_links(db: Session, user_ids: list[uuid.UUID]) -> dict[uuid.UUID, tuple[
     return {member.user_id: (company, member.number) for member, company in rows}
 
 
+def linked_numbers(db: Session, user_ids: list[uuid.UUID]) -> dict[uuid.UUID, str | None]:
+    if not user_ids:
+        return {}
+    return dict(db.execute(select(User.id, User.phone).where(User.id.in_(user_ids))).all())
+
+
 def release_member_link(db: Session, member: Member) -> bool:
     """Take a roster entry back from an account: its copies of the company cover go with it."""
     user = db.get(User, member.user_id) if member.user_id else None

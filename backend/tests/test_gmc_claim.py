@@ -385,3 +385,14 @@ def test_admin_can_release_a_wrong_claim(client, world, claimant, monkeypatch):
         )
     assert client.get("/api/v1/gmc/status", headers=h).json()["linked"] is False
     assert _claim(client, h, world.org_a).status_code == 200  # the entry is free to claim again
+
+
+def test_staff_see_the_claimants_number_masked_and_the_employer_does_not(client, world, claimant, monkeypatch):
+    _member(world.org_a, "Z9", "Zoya Fake")
+    assert _claim(client, claimant["headers"], world.org_a).status_code == 200
+    monkeypatch.setattr(get_settings(), "admin_api_token", "a" * 40)
+    url = f"/api/v1/admin/organisations/{world.org_a.id}/members"
+    rows = client.get(url, headers={"X-Admin-Token": "a" * 40}).json()
+    mine = next(r for r in rows if r["employee_id"] == "Z9")
+    assert mine["app_phone_masked"].endswith(CLAIMANT_PHONE[-2:]) and CLAIMANT_PHONE not in mine["app_phone_masked"]
+    assert all(r["app_phone_masked"] is None for r in rows if not r["linked"])
