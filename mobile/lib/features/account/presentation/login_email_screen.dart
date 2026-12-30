@@ -137,8 +137,9 @@ class _LoginEmailScreenState extends ConsumerState<LoginEmailScreen> {
                   ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2))
                   : Text(context.l10n.verify),
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // Wraps instead of overflowing with large text or longer languages.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 TextButton(
                   onPressed: _loading

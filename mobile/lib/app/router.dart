@@ -50,7 +50,9 @@ Page<void> _page(GoRouterState s, Widget child) => MaterialPage<void>(
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
-  ref.listen(authControllerProvider, (_, _) => refresh.value++);
+  // Only a change that can move the user elsewhere. Refreshing on every profile edit made go_router restore the
+  // screen that had just been closed, so Save and "add login email" never went back.
+  ref.listen(authControllerProvider.select((a) => (a.status, a.needsProfile)), (_, _) => refresh.value++);
   ref.listen(onboardingDoneProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
