@@ -1,0 +1,134 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:insureiq/app/app.dart';
+import 'package:insureiq/app/router.dart';
+import 'package:insureiq/core/network/api_exception.dart';
+import 'package:insureiq/core/security/app_lock.dart';
+import 'package:insureiq/features/auth/data/auth_controller.dart';
+import 'package:insureiq/features/auth/data/auth_repository.dart';
+import 'package:insureiq/features/documents/saved_documents.dart';
+import 'package:insureiq/features/documents/saved_documents_screens.dart';
+import 'package:insureiq/features/policy/data/policy_repository.dart';
+import 'package:insureiq/l10n/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Offline implements AuthRepository {
+  @override
+  Future<AppUser?> currentUser() async => throw ApiException('offline', "Can't reach the server");
+
+  @override
+  Future<void> logout() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Policies implements PolicyRepository {
+  bool online = true;
+  int links = 0;
+
+  @override
+  Future<Uri> documentUrl(String documentId) async {
+    if (!online) throw ApiException('offline', "Can't reach the server");
+    links++;
+    return Uri.parse('https://files.example.test/$documentId');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _SignedIn extends AuthController {
+  @override
+  AuthState build() => AuthState(AuthStatus.signedIn, AppUser(id: 'u1', fullName: 'Asha'));
+}
+
+final _png = Uint8List.fromList(const [0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+
+void main() {
+  late Directory root;
+  setUp(() => root = Directory.systemTemp.createTempSync('saved_docs'));
+  tearDown(() => root.deleteSync(recursive: true));
+
+  test('a document fetched once opens again with the server gone', () async {
+    final repo = _Policies();
+    final container = ProviderContainer(
+      overrides: [
+        authControllerProvider.overrideWith(_SignedIn.new),
+        policyRepositoryProvider.overrideWithValue(repo),
+        savedDocumentStoreProvider.overrideWithValue(SavedDocumentStore(() async => root)),
+        documentDownloadProvider.overrideWithValue((url) async => _png),
+      ],
+    );
+    addTearDown(container.dispose);
+    final keeper = container.read(documentKeeperProvider);
+
+    expect((await keeper.fetch('d1', title: 'Health'))!.$2.readAsBytesSync(), _png);
+    repo.online = false;
+    expect((await keeper.fetch('d1', title: 'Health'))!.$2.readAsBytesSync(), _png);
+    expect(repo.links, 1);
+    await expectLater(keeper.fetch('d2', title: 'Other'), throwsA(isA<ApiException>()));
+    await keeper.keep('d2', title: 'Other'); // in the background the failure is swallowed
+  });
+
+  testWidgets('starting with no connection still reaches the saved policy', (tester) async {
+    SharedPreferences.setMockInitialValues({'onboarding_done': true});
+    final store = SavedDocumentStore(() async => root);
+    await store.claim('u1');
+    await store.save(owner: 'u1', id: 'd1', bytes: _png, title: 'Made-up Insurer');
+    final container = ProviderContainer(
+      overrides: [
+        sharedPrefsProvider.overrideWithValue(await SharedPreferences.getInstance()),
+        authRepositoryProvider.overrideWithValue(_Offline()),
+        savedDocumentStoreProvider.overrideWithValue(store),
+        documentViewProvider.overrideWithValue((context, doc, file) => Text('showing ${doc.id}')),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          routerConfig: container.read(routerProvider),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Saved policies'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Made-up Insurer'));
+    await tester.pumpAndSettle();
+    expect(find.text('showing d1'), findsOneWidget);
+  });
+
+  testWidgets('logging out while offline deletes the files from the phone', (tester) async {
+    SharedPreferences.setMockInitialValues({'onboarding_done': true});
+    final store = SavedDocumentStore(() async => root);
+    await store.claim('u1');
+    await store.save(owner: 'u1', id: 'd1', bytes: _png, title: 'Made-up Insurer');
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPrefsProvider.overrideWithValue(await SharedPreferences.getInstance()),
+          authRepositoryProvider.overrideWithValue(_Offline()),
+          savedDocumentStoreProvider.overrideWithValue(store),
+        ],
+        child: const InsureApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(await store.list(), hasLength(1));
+
+    await tester.tap(find.text('Log out'));
+    await tester.pumpAndSettle();
+    expect(await store.list(), isEmpty);
+    expect(Directory('${root.path}/$savedDocumentsFolder').listSync(), isEmpty);
+  });
+}

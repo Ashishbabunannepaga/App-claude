@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:insureiq/features/documents/saved_documents.dart';
+import 'package:insureiq/features/documents/saved_documents_screens.dart';
 import 'package:insureiq/l10n/app_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:insureiq/app/theme/app_theme.dart';
@@ -304,6 +306,7 @@ void main() {
     'nominees': () => const NomineesScreen(policyId: 'd1'),
     'add policy': () => const AddPolicyScreen(),
     'support': () => const SupportScreen(),
+    'saved policies': () => const SavedDocumentsScreen(),
     'privacy': () => const PrivacyScreen(),
     'notification settings': () => const NotificationSettingsScreen(),
     'login': () => const LoginScreen(),
@@ -359,6 +362,16 @@ void main() {
                     notificationsProvider.overrideWith((ref) async => _notifications),
                     clausesProvider.overrideWith((ref, id) async => _clauses),
                     familyProvider.overrideWith((ref) async => _family),
+                    savedDocumentsProvider.overrideWith(
+                      (ref) async => [
+                        SavedDocument(
+                          id: 'd1',
+                          title: 'Care Health Insurance · Family Floater Plus',
+                          ext: 'pdf',
+                          savedAt: DateTime(2026),
+                        ),
+                      ],
+                    ),
                   ],
                   child: MaterialApp(
                     localizationsDelegates: AppLocalizations.localizationsDelegates,

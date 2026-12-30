@@ -37,6 +37,27 @@ class AppLocalizationsHi extends AppLocalizations {
   String get seeAll => 'सभी देखें';
 
   @override
+  String get savedPolicies => 'सेव की गई पॉलिसी';
+
+  @override
+  String get savedPoliciesEmpty =>
+      'आपकी अपलोड की गई पॉलिसी फ़ाइलें इस फ़ोन में रहती हैं, ताकि आप उन्हें बिना इंटरनेट के खोल सकें।';
+
+  @override
+  String savedOn(String date) {
+    return 'इस फ़ोन में सेव, $date';
+  }
+
+  @override
+  String get pdfPasswordTitle => 'इस PDF पर पासवर्ड है';
+
+  @override
+  String get openDocument => 'खोलें';
+
+  @override
+  String get documentNotAvailable => 'यह दस्तावेज़ नहीं मिल पाया। अपना इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।';
+
+  @override
   String get tryAgain => 'फिर कोशिश करें';
 
   @override
