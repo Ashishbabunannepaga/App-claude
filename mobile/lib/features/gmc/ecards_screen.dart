@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,11 +6,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../core/brand.dart';
+import '../../core/network/api_exception.dart';
 import '../../core/locale.dart';
 import '../../core/motion/motion_tokens.dart';
 import '../../core/motion/widgets/turn_in_card.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/async_states.dart';
+import '../documents/saved_documents.dart';
 import 'gmc_repository.dart';
 
 /// Health e-cards for the user's company cover, ready to show at a hospital's insurance desk.
@@ -19,6 +22,10 @@ class ECardsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cards = ref.watch(ecardsProvider);
+    // The PDFs are fetched as soon as the cards show, so they are already on the phone at the hospital desk.
+    ref.listen(ecardsProvider, (_, next) {
+      if (!kIsWeb) _keepPdfs(ref, next.value ?? const [], context.l10n.ecardPdfTitle);
+    });
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.ecardsTitle)),
       body: AsyncValueView(
@@ -56,6 +63,7 @@ class ECardsScreen extends ConsumerWidget {
                         front: ECardView(card: c),
                         back: ECardBack(active: c.active),
                       ),
+                      if (c.active && !kIsWeb) _PdfButton(card: c),
                       const SizedBox(height: AppSpacing.md),
                     ],
                     Text(context.l10n.ecardsHowToUse, style: TextStyle(color: AppColors.textSecondary)),
@@ -65,6 +73,63 @@ class ECardsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+Future<void> _keepPdfs(WidgetRef ref, List<ECard> cards, String Function(String) title) async {
+  final keeper = ref.read(documentKeeperProvider);
+  final repo = ref.read(gmcRepositoryProvider);
+  for (final c in cards.where((c) => c.active)) {
+    try {
+      await keeper.ecard(c.id, () => repo.ecardPdf(c.id), title: title(c.memberName), policyId: c.policyId);
+    } catch (_) {
+      // No PDF for this card, or no connection: the button says which when tapped.
+    }
+  }
+}
+
+class _PdfButton extends ConsumerStatefulWidget {
+  const _PdfButton({required this.card});
+  final ECard card;
+
+  @override
+  ConsumerState<_PdfButton> createState() => _PdfButtonState();
+}
+
+class _PdfButtonState extends ConsumerState<_PdfButton> {
+  bool _busy = false;
+
+  Future<void> _open() async {
+    final c = widget.card;
+    final t = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      final repo = ref.read(gmcRepositoryProvider);
+      final saved = await ref
+          .read(documentKeeperProvider)
+          .ecard(c.id, () => repo.ecardPdf(c.id), title: t.ecardPdfTitle(c.memberName), policyId: c.policyId);
+      if (saved == null) {
+        messenger.showSnackBar(SnackBar(content: Text(t.documentNotAvailable)));
+      } else if (mounted) {
+        await context.push('/saved/${saved.$1.id}');
+      }
+    } on ApiException catch (e) {
+      final text = e.statusCode == 404 ? t.ecardPdfMissing : t.documentNotAvailable;
+      messenger.showSnackBar(SnackBar(content: Text(text)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: TextButton.icon(
+      onPressed: _busy ? null : _open,
+      icon: const Icon(Icons.picture_as_pdf_rounded),
+      label: Text(context.l10n.viewEcardPdf),
+    ),
+  );
 }
 
 class ECardView extends StatelessWidget {

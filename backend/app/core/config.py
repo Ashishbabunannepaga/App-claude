@@ -2,7 +2,7 @@ from functools import lru_cache
 from typing import Literal
 
 from cryptography.fernet import Fernet
-from pydantic import model_validator
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -84,6 +84,20 @@ class Settings(BaseSettings):
     s3_endpoint_url: str | None = None  # set for Cloudflare R2
     s3_region: str = "ap-south-1"
     signed_url_ttl_seconds: int = 300
+
+    # Insurer e-card PDFs, read from dhAIrya's bucket (app/services/ecard_files.py). Separate from the storage above
+    # on purpose: give these a read-only token for that one bucket.
+    ecard_storage: Literal["off", "local", "s3"] = "off"
+    ecard_local_path: str = "./var/ecards"
+    ecard_bucket: str | None = None
+    ecard_endpoint_url: str | None = None  # https://<account id>.r2.cloudflarestorage.com
+    ecard_access_key_id: str | None = None
+    ecard_secret_access_key: SecretStr | None = None
+
+    # Source of the manual dhAIrya import (python -m app.scripts.import_dhairya).
+    dhairya_database_url: SecretStr | None = None
+    dhairya_schema: str | None = None
+    dhairya_pii_key: SecretStr | None = None
     # Group (GMC) policies run to 100+ pages of wording. The AI reads at most ~60k characters of it, schedule pages
     # first (app/ai/guardrails.fit_pages), so long text PDFs are accepted. Scanned pages cost one OCR call each,
     # so only the first max_ocr_pages of a scanned PDF are read; the schedule is almost always at the front.

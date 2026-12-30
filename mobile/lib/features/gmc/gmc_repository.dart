@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -269,6 +271,15 @@ class GmcRepository {
   Future<List<ECard>> ecards() => _call(() async {
     final res = await _dio.get<List<dynamic>>('/gmc/ecards');
     return res.data!.map((c) => ECard.fromJson(c as Map<String, dynamic>)).toList();
+  });
+
+  /// The insurer's own PDF of one card. A 404 means there isn't one.
+  Future<Uint8List> ecardPdf(String certificateId) => _call(() async {
+    final res = await _dio.get<List<int>>(
+      '/gmc/ecards/$certificateId/pdf',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(res.data!);
   });
 
   Future<CoverAnalysis> analysis(String policyId) => _call(() async {

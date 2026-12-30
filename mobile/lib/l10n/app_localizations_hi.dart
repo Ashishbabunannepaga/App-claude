@@ -61,6 +61,18 @@ class AppLocalizationsHi extends AppLocalizations {
   String get documentNotAvailable => 'यह दस्तावेज़ नहीं मिल पाया। अपना इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।';
 
   @override
+  String ecardPdfTitle(String name) {
+    return 'ई-कार्ड · $name';
+  }
+
+  @override
+  String get viewEcardPdf => 'ई-कार्ड PDF देखें';
+
+  @override
+  String get ecardPdfMissing =>
+      'आपकी बीमा कंपनी का ई-कार्ड PDF अभी उपलब्ध नहीं है। अस्पताल के काउंटर पर ऊपर वाला कार्ड दिखाएँ।';
+
+  @override
   String get tryAgain => 'फिर कोशिश करें';
 
   @override
