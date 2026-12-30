@@ -131,8 +131,6 @@ def test_every_mismatch_gives_the_same_answer(client, world, claimant, login):
 
 
 def test_phone_check_can_be_switched_off(client, world, claimant, monkeypatch):
-    from app.core.config import get_settings
-
     _member(world.org_a, "P1", "Pia Fake", phone="9822222222")
     monkeypatch.setattr(get_settings(), "gmc_claim_phone_check", "off")
     assert _claim(client, claimant["headers"], world.org_a, emp="P1").status_code == 200
@@ -314,11 +312,20 @@ def _family(org):
 
 
 @pytest.mark.parametrize("dob,who", [(DOB, "self"), (date(1992, 1, 2), "spouse")])
-def test_the_date_of_birth_says_which_family_member_is_claiming(client, world, claimant, monkeypatch, dob, who):
-    monkeypatch.setattr(get_settings(), "gmc_claim_phone_check", False)
+def test_the_date_of_birth_says_which_family_member_is_claiming(client, world, claimant, dob, who):
     ids = _family(world.org_a)
     r = _claim(client, claimant["headers"], world.org_a, dob=dob)
     assert r.status_code == 200, r.text
     with SessionLocal() as db:
         linked = db.scalars(select(Member.id).where(Member.user_id == claimant["user"]["id"])).all()
     assert linked == [ids[who]]  # same birthday as the employee: the employee wins
+
+
+@pytest.mark.parametrize("employee_phone,status", [(CLAIMANT_PHONE, 200), ("9822222222", 400)])
+def test_a_relative_without_a_mobile_is_checked_against_the_employees(client, world, claimant, employee_phone, status):
+    ids = _family(world.org_a)
+    with SessionLocal() as db:
+        db.get(Member, ids["self"]).phone_hash = pii_hash(normalise_phone(employee_phone))
+        db.commit()
+    r = _claim(client, claimant["headers"], world.org_a, dob=date(1992, 1, 2))
+    assert (r.status_code == 200) == (status == 200), r.text

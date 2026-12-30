@@ -160,7 +160,8 @@ def claim_cover(
     born = [m for m in active if m.date_of_birth == date_of_birth]
     if not born:
         raise _fail(db, user, "dob_mismatch", ip, org, head)
-    born = [m for m in born if _phone_matches(m, user)]
+    # A relative listed without a mobile is checked against the employee's, so they are not open to any number.
+    born = [m for m in born if _phone_matches(m if m.phone_hash else head, user)]
     if not born:
         raise _fail(db, user, "phone_mismatch", ip, org, head)
     for narrower in (lambda m: m.user_id == user.id, lambda m: m.id in selves):
