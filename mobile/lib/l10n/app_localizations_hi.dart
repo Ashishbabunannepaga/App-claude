@@ -52,6 +52,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get pdfPasswordTitle => 'इस PDF पर पासवर्ड है';
 
   @override
+  String get documentNotOpened => 'यह फ़ाइल नहीं खुल पाई। अगर इस पर पासवर्ड है, तो उसे जाँचकर फिर कोशिश करें।';
+
+  @override
   String get openDocument => 'खोलें';
 
   @override

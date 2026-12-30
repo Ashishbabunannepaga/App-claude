@@ -52,6 +52,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pdfPasswordTitle => 'This PDF has a password';
 
   @override
+  String get documentNotOpened => 'This file couldn\'t be opened. If it has a password, check it and try again.';
+
+  @override
   String get openDocument => 'Open';
 
   @override

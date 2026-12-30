@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -43,6 +44,9 @@ class _Policies implements PolicyRepository {
 }
 
 class _SignedIn extends AuthController {
+  void signOut() => state = const AuthState(AuthStatus.signedOut);
+  void signIn(String id) => state = AuthState(AuthStatus.signedIn, AppUser(id: id, fullName: 'Ravi'));
+
   @override
   AuthState build() => AuthState(AuthStatus.signedIn, AppUser(id: 'u1', fullName: 'Asha'));
 }
@@ -73,6 +77,65 @@ void main() {
     expect(repo.links, 1);
     await expectLater(keeper.fetch('d2', title: 'Other'), throwsA(isA<ApiException>()));
     await keeper.keep('d2', title: 'Other'); // in the background the failure is swallowed
+  });
+
+  for (final next in [null, 'u2']) {
+    test('a download that ends after sign-out keeps nothing (then ${next ?? 'nobody'} signs in)', () async {
+      final gate = Completer<Uint8List>();
+      final started = Completer<void>();
+      final store = SavedDocumentStore(() async => root);
+      final container = ProviderContainer(
+        overrides: [
+          authControllerProvider.overrideWith(_SignedIn.new),
+          policyRepositoryProvider.overrideWithValue(_Policies()),
+          savedDocumentStoreProvider.overrideWithValue(store),
+          documentDownloadProvider.overrideWithValue((url) {
+            started.complete();
+            return gate.future;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+      final auth = container.read(authControllerProvider.notifier) as _SignedIn;
+      final keeper = container.read(documentKeeperProvider);
+
+      final fetching = keeper.fetch('d1', title: 'Health');
+      await started.future;
+      auth.signOut();
+      await store.clear();
+      if (next != null) {
+        auth.signIn(next);
+        await store.claim(next);
+        await store.save(owner: next, id: 'd2', bytes: _png, title: 'Theirs');
+      }
+      gate.complete(_png);
+
+      expect(await fetching, isNull);
+      expect((await store.list()).map((d) => d.id), next == null ? isEmpty : ['d2']);
+    });
+  }
+
+  testWidgets('the app lock covers saved policies when the server is unreachable', (tester) async {
+    SharedPreferences.setMockInitialValues({'onboarding_done': true, 'app_lock_enabled': true});
+    final store = SavedDocumentStore(() async => root);
+    await store.claim('u1');
+    await store.save(owner: 'u1', id: 'd1', bytes: _png, title: 'Made-up Insurer');
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPrefsProvider.overrideWithValue(await SharedPreferences.getInstance()),
+          authRepositoryProvider.overrideWithValue(_Offline()),
+          savedDocumentStoreProvider.overrideWithValue(store),
+        ],
+        child: const InsureApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('CapitUp is locked'), findsOneWidget);
+    await tester.tap(find.text('Saved policies'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.byType(SavedDocumentsScreen), findsNothing);
   });
 
   testWidgets('starting with no connection still reaches the saved policy', (tester) async {

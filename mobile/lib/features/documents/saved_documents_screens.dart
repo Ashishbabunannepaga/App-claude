@@ -47,9 +47,53 @@ class SavedDocumentsScreen extends ConsumerWidget {
 final documentViewProvider = Provider<Widget Function(BuildContext, SavedDocument, File)>(
   (ref) =>
       (context, doc, file) => doc.ext == 'pdf'
-      ? PdfViewer.file(file.path, passwordProvider: () => _askPassword(context))
+      ? _PdfView(path: file.path)
       : InteractiveViewer(maxScale: 6, child: Center(child: Image.file(file))),
 );
+
+class _PdfView extends StatefulWidget {
+  const _PdfView({required this.path});
+  final String path;
+
+  @override
+  State<_PdfView> createState() => _PdfViewState();
+}
+
+class _PdfViewState extends State<_PdfView> {
+  int _attempt = 0;
+
+  @override
+  Widget build(BuildContext context) => PdfViewer.file(
+    widget.path,
+    key: ValueKey(_attempt),
+    passwordProvider: () => _askPassword(context),
+    // A cancelled password or a damaged file: say so plainly and allow another go.
+    params: PdfViewerParams(
+      errorBannerBuilder: (context, error, stackTrace, documentRef) =>
+          DocumentNotOpened(onRetry: () => setState(() => _attempt++)),
+    ),
+  );
+}
+
+class DocumentNotOpened extends StatelessWidget {
+  const DocumentNotOpened({super.key, required this.onRetry});
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(context.l10n.documentNotOpened, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          OutlinedButton(onPressed: onRetry, child: Text(context.l10n.tryAgain)),
+        ],
+      ),
+    ),
+  );
+}
 
 /// Some insurers lock their PDFs. Cancelling leaves the file unopened.
 Future<String?> _askPassword(BuildContext context) async {

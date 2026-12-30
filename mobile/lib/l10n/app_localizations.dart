@@ -170,6 +170,12 @@ abstract class AppLocalizations {
   /// **'This PDF has a password'**
   String get pdfPasswordTitle;
 
+  /// No description provided for @documentNotOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'This file couldn\'t be opened. If it has a password, check it and try again.'**
+  String get documentNotOpened;
+
   /// No description provided for @openDocument.
   ///
   /// In en, this message translates to:

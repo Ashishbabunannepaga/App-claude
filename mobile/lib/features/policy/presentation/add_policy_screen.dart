@@ -98,7 +98,13 @@ class _AddPolicyScreenState extends ConsumerState<AddPolicyScreen> {
             onProgress: (p) => mounted ? setState(() => _progress = p) : null,
           );
       // Kept on the phone straight away, so it opens offline even if reading it fails.
-      if (!kIsWeb) unawaited(ref.read(documentKeeperProvider).keep(doc.id, title: name));
+      if (!kIsWeb) {
+        final keeper = ref.read(documentKeeperProvider);
+        // Several photos become one PDF on the server, so that one has to be downloaded.
+        unawaited(
+          pages.length == 1 ? keeper.keepUploaded(doc.id, bytes, title: name) : keeper.keep(doc.id, title: name),
+        );
+      }
       if (!mounted) return;
       context.pushReplacement('/add/processing/${doc.id}');
     } on ApiException catch (e) {

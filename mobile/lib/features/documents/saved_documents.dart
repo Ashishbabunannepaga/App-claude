@@ -70,12 +70,17 @@ class SavedDocumentStore {
   final Future<Directory> Function() _root;
   Future<void> _last = Future.value();
 
+  /// Ticks after every change, so lists on screen stay current.
+  final changes = ValueNotifier(0);
+
   /// One change to the index at a time.
-  Future<T> _locked<T>(T Function(Directory dir) action, T ifUnavailable) {
+  Future<T> _locked<T>(T Function(Directory dir) action, T ifUnavailable, {bool changed = false}) {
     final result = _last.then((_) async {
       try {
         final dir = Directory('${(await _root()).path}/$savedDocumentsFolder')..createSync(recursive: true);
-        return action(dir);
+        final value = action(dir);
+        if (changed) changes.value++;
+        return value;
       } catch (e) {
         // No storage (web) or a full disk: the app still works online.
         debugPrint('saved documents: $e');
@@ -135,13 +140,17 @@ class SavedDocumentStore {
   }, null);
 
   /// Makes [owner] the account whose files are kept, deleting anyone else's first.
-  Future<void> claim(String owner) => _locked((dir) {
-    if (_read(dir).$1 == owner) return;
-    _wipe(dir);
-    _write(dir, owner, []);
-  }, null);
+  Future<void> claim(String owner) => _locked(
+    (dir) {
+      if (_read(dir).$1 == owner) return;
+      _wipe(dir);
+      _write(dir, owner, []);
+    },
+    null,
+    changed: true,
+  );
 
-  Future<void> clear() => _locked(_wipe, null);
+  Future<void> clear() => _locked(_wipe, null, changed: true);
 
   /// Ignored unless [owner] still holds the store, so a download that ends after sign-out leaves nothing behind.
   Future<void> save({
@@ -150,46 +159,58 @@ class SavedDocumentStore {
     required Uint8List bytes,
     required String title,
     String? policyId,
-  }) => _locked((dir) {
-    final (current, docs) = _read(dir);
-    final ext = _extensionOf(bytes);
-    if (current != owner || ext == null || !RegExp(r'^[\w-]+$').hasMatch(id)) return;
-    final doc = SavedDocument(id: id, title: title, ext: ext, savedAt: DateTime.now(), policyId: policyId);
-    // Written beside the real name and renamed, so a half-written file is never listed.
-    (File('${dir.path}/$id.part')..writeAsBytesSync(bytes, flush: true)).renameSync(_fileOf(dir, doc).path);
-    _write(dir, owner, [...docs.where((d) => d.id != id), doc]);
-  }, null);
+  }) => _locked(
+    (dir) {
+      final (current, docs) = _read(dir);
+      final ext = _extensionOf(bytes);
+      if (current != owner || ext == null || !RegExp(r'^[\w-]+$').hasMatch(id)) return;
+      final doc = SavedDocument(id: id, title: title, ext: ext, savedAt: DateTime.now(), policyId: policyId);
+      // Written beside the real name and renamed, so a half-written file is never listed.
+      (File('${dir.path}/$id.part')..writeAsBytesSync(bytes, flush: true)).renameSync(_fileOf(dir, doc).path);
+      _write(dir, owner, [...docs.where((d) => d.id != id), doc]);
+    },
+    null,
+    changed: true,
+  );
 
   /// Brings titles up to date and deletes files of policies that no longer exist.
-  Future<void> reconcile(List<Policy> policies) => _locked((dir) {
-    final (owner, docs) = _read(dir);
-    if (owner == null) return;
-    final byDocument = {
-      for (final p in policies)
-        if (p.documentId != null) p.documentId!: p,
-    };
-    final ids = {for (final p in policies) p.id};
-    final kept = <SavedDocument>[];
-    for (final d in docs) {
-      final p = byDocument[d.id];
-      if (p != null) {
-        kept.add(d.copyWith(title: policyTitle(p, d.title), policyId: p.id));
-      } else if (d.policyId != null && !ids.contains(d.policyId)) {
-        if (_fileOf(dir, d).existsSync()) _fileOf(dir, d).deleteSync();
-      } else {
-        kept.add(d);
+  Future<void> reconcile(List<Policy> policies) => _locked(
+    (dir) {
+      final (owner, docs) = _read(dir);
+      if (owner == null) return;
+      final byDocument = {
+        for (final p in policies)
+          if (p.documentId != null) p.documentId!: p,
+      };
+      final ids = {for (final p in policies) p.id};
+      final kept = <SavedDocument>[];
+      for (final d in docs) {
+        final p = byDocument[d.id];
+        if (p != null) {
+          kept.add(d.copyWith(title: policyTitle(p, d.title), policyId: p.id));
+        } else if (d.policyId != null && !ids.contains(d.policyId)) {
+          if (_fileOf(dir, d).existsSync()) _fileOf(dir, d).deleteSync();
+        } else {
+          kept.add(d);
+        }
       }
-    }
-    _write(dir, owner, kept);
-  }, null);
+      _write(dir, owner, kept);
+    },
+    null,
+    changed: true,
+  );
 
-  Future<void> removeForPolicy(String policyId) => _locked((dir) {
-    final (owner, docs) = _read(dir);
-    for (final d in docs.where((d) => d.policyId == policyId)) {
-      if (_fileOf(dir, d).existsSync()) _fileOf(dir, d).deleteSync();
-    }
-    _write(dir, owner, docs.where((d) => d.policyId != policyId).toList());
-  }, null);
+  Future<void> removeForPolicy(String policyId) => _locked(
+    (dir) {
+      final (owner, docs) = _read(dir);
+      for (final d in docs.where((d) => d.policyId == policyId)) {
+        if (_fileOf(dir, d).existsSync()) _fileOf(dir, d).deleteSync();
+      }
+      _write(dir, owner, docs.where((d) => d.policyId != policyId).toList());
+    },
+    null,
+    changed: true,
+  );
 }
 
 String policyTitle(Policy p, String fallback) {
@@ -201,9 +222,13 @@ final savedDocumentStoreProvider = Provider<SavedDocumentStore>(
   (ref) => SavedDocumentStore(getApplicationSupportDirectory),
 );
 
-final savedDocumentsProvider = FutureProvider.autoDispose<List<SavedDocument>>(
-  (ref) => ref.watch(savedDocumentStoreProvider).list(),
-);
+final savedDocumentsProvider = FutureProvider.autoDispose<List<SavedDocument>>((ref) {
+  final store = ref.watch(savedDocumentStoreProvider);
+  void reload() => ref.invalidateSelf();
+  store.changes.addListener(reload);
+  ref.onDispose(() => store.changes.removeListener(reload));
+  return store.list();
+});
 
 /// Fetches the bytes behind a signed link. No login token goes with it: the link may point at file storage.
 final documentDownloadProvider = Provider<Future<Uint8List> Function(Uri)>(
@@ -229,9 +254,10 @@ class DocumentKeeper {
     if (kept != null) return kept;
     final owner = _ref.read(sessionUserIdProvider);
     if (owner == null) return null;
+    // Claimed before the download, never after it: a sign-out while it runs must leave nothing behind.
+    await _store.claim(owner);
     final url = await _ref.read(policyRepositoryProvider).documentUrl(documentId);
     final bytes = await _ref.read(documentDownloadProvider)(url);
-    await _store.claim(owner);
     await _store.save(owner: owner, id: documentId, bytes: bytes, title: title, policyId: policyId);
     return _store.find(documentId);
   }
@@ -245,13 +271,23 @@ class DocumentKeeper {
     }
   }
 
+  /// Keeps a file just uploaded from the bytes already in hand, with no second download.
+  Future<void> keepUploaded(String documentId, Uint8List bytes, {required String title}) async {
+    final owner = _ref.read(sessionUserIdProvider);
+    if (owner == null) return;
+    await _store.claim(owner);
+    await _store.save(owner: owner, id: documentId, bytes: bytes, title: title);
+  }
+
   Future<void> sync(List<Policy> policies) async {
+    final owner = _ref.read(sessionUserIdProvider);
     for (final p in policies) {
       if (p.documentId != null) {
         await keep(p.documentId!, title: policyTitle(p, p.policyType), policyId: p.id);
       }
     }
-    await _store.reconcile(policies);
+    // One account's list must never prune another's files.
+    if (_ref.read(sessionUserIdProvider) == owner) await _store.reconcile(policies);
   }
 }
 

@@ -37,8 +37,9 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
       ),
       body: Column(
         children: [
-          // With no server there is no list, but the files saved on this phone still open.
-          if (policies.hasError && (ref.watch(savedDocumentsProvider).value?.isNotEmpty ?? false))
+          // Always offered: the connection can drop with this screen already loaded, and a file the server couldn't
+          // read has no policy to open it from.
+          if (ref.watch(savedDocumentsProvider).value?.isNotEmpty ?? false)
             TextButton.icon(
               onPressed: () => context.push('/saved'),
               icon: const Icon(Icons.description_outlined),
