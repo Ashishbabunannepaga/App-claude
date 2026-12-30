@@ -46,7 +46,9 @@ def test_photo_is_read_by_openai_when_tesseract_is_missing(fake_post, no_tessera
     req = calls.requests[0]
     assert req["url"].endswith("/chat/completions")
     assert req["headers"] == {"Authorization": "Bearer sk-test"}
-    assert req["json"]["temperature"] == 0
+    # The default model reasons before answering: it takes an effort level and refuses a custom temperature.
+    assert req["json"]["model"] == s.openai_model and req["json"]["reasoning_effort"] == "low"
+    assert "temperature" not in req["json"]
     image = req["json"]["messages"][0]["content"][1]["image_url"]["url"]
     assert image.startswith("data:image/jpeg;base64,")  # downscaled and re-encoded, not the raw upload
 

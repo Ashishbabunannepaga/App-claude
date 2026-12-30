@@ -49,6 +49,8 @@ Status key: ✅ done and checked here · 🟡 done in code, you must finish an a
 ### Environment variables on the host (names from `backend/.env.example`)
 `ENV=production`, `DATABASE_URL`, `REDIS_URL`, `TASKS_EAGER=false`, `JWT_SECRET` (64 random chars), `OTP_HMAC_SECRET`, `WHATSAPP_SENDER=meta`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANGUAGE`, `EMAIL_SENDER=smtp`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `EMAIL_FROM`, `STORAGE_BACKEND=s3`, `S3_BUCKET`, `S3_ENDPOINT_URL` (R2), `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AI_PROVIDER=gemini`, `EMBEDDING_PROVIDER=gemini`, `GEMINI_API_KEY`, `PUSH_SENDER=fcm`, `FCM_PROJECT_ID`, `FCM_SERVICE_ACCOUNT_JSON`, `RATE_LIMIT_BACKEND=redis`, `CORS_ORIGINS=[]`. Do **not** set `REVIEW_LOGIN_*` except for a store-review account.
 
+If OpenAI is the AI provider instead of Gemini: `AI_PROVIDER=openai`, `OPENAI_API_KEY`, `OPENAI_MODEL=gpt-6-luna`.
+
 ### Processes to run on the host
 - API: the Dockerfile's default command
 - Worker: `celery -A app.workers.celery_app worker -l info`
