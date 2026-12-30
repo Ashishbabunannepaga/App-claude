@@ -77,8 +77,8 @@ def test_a_generic_policy_number_identifies_nobody():
 def test_an_employee_number_is_never_cut_at_an_underscore():
     # A dependant is looked up by the family's employee number, so nothing is ever cut off it here.
     assert keys_for("ecards/tenant-1/E001.pdf", emp="E001_SPOUSE") == []
-    assert keys_for("ecards/tenant-1/TIPL.pdf", emp="TIPL_EIN_2421") == []
-    assert keys_for("ecards/tenant-1/TIPL_EIN_2421.pdf", emp="TIPL/EIN/2421")
+    assert keys_for("ecards/tenant-1/ACME.pdf", emp="ACME_EMP_0042") == []
+    assert keys_for("ecards/tenant-1/ACME_EMP_0042.pdf", emp="ACME/EMP/0042")
 
 
 @pytest.fixture
