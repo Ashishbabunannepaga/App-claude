@@ -103,7 +103,7 @@ Uploading the **same file again after a failure** re-runs it; an already-read fi
 | `DATABASE_URL`, `REDIS_URL` | local Docker | Database and job queue |
 | `TASKS_EAGER` | `true` | Run jobs inline (dev). Must be `false` in production, with a Celery worker + beat |
 | `AI_PROVIDER` | `mock` | `openai` (current choice for testing), `claude`, `gemini`, `mock` |
-| `OPENAI_API_KEY`, `OPENAI_MODEL` | – / `gpt-4.1-mini` | OpenAI calls (extraction, summaries, Ask AI, vision OCR) |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | – / `gpt-6-luna` | OpenAI calls (extraction, summaries, Ask AI, vision OCR) |
 | `EMBEDDING_PROVIDER` | `hashing` (fake) | `openai` / `gemini` / `local`. Run `python -m app.scripts.reembed` after changing it |
 | `OCR_PROVIDER` | `tesseract` | `tesseract`, `openai`, `gemini`, `paddle`, `none` |
 | `WHATSAPP_SENDER` | `console` | Login codes for mobile numbers. `meta` sends through the WhatsApp Cloud API with `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANGUAGE`. `console` prints the code in the backend log |
