@@ -93,6 +93,11 @@ def folder_name(value: str) -> str:
     return re.sub(r"[^A-Z0-9\-_]", "", re.sub(r"[/\s.]+", "_", value.strip().upper()))
 
 
+def _squash(value: str) -> str:
+    """A policy number with its separators gone: "1234/X/56" and "1234X56" are the same number."""
+    return re.sub(r"[^A-Z0-9]", "", value.upper())
+
+
 def file_names(employee_number: str) -> set[str]:
     """File names (upper case) a card for this employee number may have. The family shares the employee's card."""
     i = employee_number.strip()
@@ -111,11 +116,13 @@ def candidates(
     names: set[str],
 ) -> list[str]:
     """The member's keys, best first."""
-    policy = folder_name(policy_number)
+    policy = _squash(policy_number)
     if len(policy) < 6 or policy.startswith("UNKNOWN"):  # too generic to identify one client
         policy = ""
     companies = [c for c in ((company_id or "").upper(), folder_name(company_name)) if c]
-    allowed_middle = {p for p in (policy, *_NO_POLICY) if p}
+    # A field holding two numbers: either one, but only inside the company's own folder.
+    numbers = {t for t in map(_squash, policy_number.split()) if len(t) >= 10} | ({policy} if policy else set())
+    no_policy = {_squash(p) for p in _NO_POLICY if p}
 
     found: list[tuple[int, str, str]] = []  # rank, file name, key
     by_policy: list[tuple[str, str, str]] = []  # company folder, file name, key
@@ -126,15 +133,18 @@ def candidates(
         *folders, filename = parts[1:]
         if filename not in names and _UPLOAD_PREFIX.sub("", filename) not in names:
             continue
-        company, rest = folders[0], folders[1:]
+        company, rest = folder_name(folders[0]), folders[1:]  # hand-typed folders carry odd spaces
         if rest and rest[-1] == "BASE":
             rest = rest[:-1]
-        if len(rest) > 1 or (rest and rest[0] not in allowed_middle):
+        if len(rest) > 1:
+            continue
+        middle = _squash(rest[0]) if rest else ""
+        if rest and middle not in numbers | no_policy:
             continue
         if company in companies:
             # This policy's folder first, then one without a policy.
-            found.append((companies.index(company) * 2 + (0 if rest == [policy] else 1), filename, key))
-        elif policy and rest == [policy]:
+            found.append((companies.index(company) * 2 + (0 if middle in numbers else 1), filename, key))
+        elif policy and middle == policy:
             by_policy.append((company, filename, key))
 
     ordered = sorted(found, key=lambda f: (f[0], _newest(f[1])))
