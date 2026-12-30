@@ -24,8 +24,8 @@ def _expires_in() -> int:
 
 
 @router.post("/otp/request", response_model=OtpRequestOut)
-def request_otp(body: OtpRequest, request: Request, db: DB) -> OtpRequestOut:
-    challenge = auth_service.request_otp(db, body.identifier, client_ip(request))
+def request_otp(body: OtpRequest, db: DB) -> OtpRequestOut:
+    challenge = auth_service.request_otp(db, body.identifier)
     s = get_settings()
     return OtpRequestOut(
         identifier=challenge.identifier,

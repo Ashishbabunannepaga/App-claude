@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     otp_ttl_seconds: int = 300
     otp_max_attempts: int = 5
     otp_resend_cooldown_seconds: int = 30
-    otp_max_requests_per_hour: int = 5
+    otp_max_requests_per_hour: int = 20  # per phone number or email address
     # Login codes go to a mobile number by WhatsApp and to an email address by email (the fallback).
     # "console" prints the code to the server log (dev only; refused in production). No SMS.
     whatsapp_sender: Literal["console", "meta"] = "console"

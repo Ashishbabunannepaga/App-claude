@@ -34,10 +34,18 @@ def test_invalid_identifier(client):
     assert r.json()["error"]["code"] == "invalid_identifier"
 
 
-def test_otp_request_rate_limited(client, otp):
-    for _ in range(5):
+def test_otp_request_limited_to_20_an_hour_per_number(client, otp):
+    for _ in range(20):
         assert client.post("/api/v1/auth/otp/request", json={"identifier": "9876543210"}).status_code == 200
     assert client.post("/api/v1/auth/otp/request", json={"identifier": "9876543210"}).status_code == 429
+    # Another number from the same place is not affected.
+    assert client.post("/api/v1/auth/otp/request", json={"identifier": "9876500000"}).status_code == 200
+
+
+def test_many_numbers_from_one_address_are_not_limited(client, otp):
+    for n in range(30):  # an office signing up together shares one internet address
+        r = client.post("/api/v1/auth/otp/request", json={"identifier": f"98765{n:05d}"})
+        assert r.status_code == 200
 
 
 def test_refresh_rotation_and_reuse_detection(client, login):
