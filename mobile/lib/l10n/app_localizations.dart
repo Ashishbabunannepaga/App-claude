@@ -3661,6 +3661,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share e-cards with covered family members on their phones.'**
   String get soonFamilyCardsBody;
+
+  /// No description provided for @factTpa.
+  ///
+  /// In en, this message translates to:
+  /// **'TPA (handles your claims)'**
+  String get factTpa;
+
+  /// No description provided for @factRoomRent.
+  ///
+  /// In en, this message translates to:
+  /// **'Room rent'**
+  String get factRoomRent;
+
+  /// No description provided for @factCopay.
+  ///
+  /// In en, this message translates to:
+  /// **'Co-payment'**
+  String get factCopay;
+
+  /// No description provided for @factFirstDays.
+  ///
+  /// In en, this message translates to:
+  /// **'First 30 days'**
+  String get factFirstDays;
+
+  /// No description provided for @factPreExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-existing diseases'**
+  String get factPreExisting;
+
+  /// No description provided for @factMaternity.
+  ///
+  /// In en, this message translates to:
+  /// **'Maternity waiting'**
+  String get factMaternity;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

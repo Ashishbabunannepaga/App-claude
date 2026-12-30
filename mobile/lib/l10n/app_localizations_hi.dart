@@ -1999,4 +1999,22 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get soonFamilyCardsBody => 'कवर किए गए परिवार के सदस्यों के फ़ोन पर ई-कार्ड साझा करें।';
+
+  @override
+  String get factTpa => 'TPA (आपके क्लेम देखता है)';
+
+  @override
+  String get factRoomRent => 'कमरे का किराया';
+
+  @override
+  String get factCopay => 'को-पेमेंट';
+
+  @override
+  String get factFirstDays => 'पहले 30 दिन';
+
+  @override
+  String get factPreExisting => 'पहले से मौजूद बीमारियाँ';
+
+  @override
+  String get factMaternity => 'मैटरनिटी का इंतज़ार';
 }

@@ -10,6 +10,19 @@ import '../../core/widgets/policy_card.dart';
 import '../ai/ai_consent.dart';
 import 'gmc_repository.dart';
 
+/// The server writes these labels in English (the AI reads the same text), so the known ones are translated here.
+String _factLabel(AppLocalizations t, String label) => switch (label) {
+  'Sum insured' => t.ecardSumInsured,
+  'Insurer' => t.insurer,
+  'TPA (handles your claims)' => t.factTpa,
+  'Room rent' => t.factRoomRent,
+  'Co-payment' => t.factCopay,
+  'First 30 days' => t.factFirstDays,
+  'Pre-existing diseases' => t.factPreExisting,
+  'Maternity waiting' => t.factMaternity,
+  _ => label,
+};
+
 /// The complete picture of one company cover, in plain words. Built from the policy's terms with rules,
 /// so it works without AI; "Ask AI" is optional and asks for consent first.
 class CoverAnalysisScreen extends ConsumerWidget {
@@ -76,7 +89,7 @@ class CoverAnalysisScreen extends ConsumerWidget {
                 ),
               ],
               SectionHeader(t.keyDetails),
-              _Table(rows: a.facts),
+              _Table(rows: [for (final f in a.facts) LabelValue(_factLabel(t, f.label), f.value)]),
               if (a.subLimits.isNotEmpty) ...[SectionHeader(t.gmcSubLimits), _Table(rows: a.subLimits)],
               if (a.strong.isNotEmpty || a.weak.isNotEmpty) ...[
                 SectionHeader(a.score == null ? t.gmcHowItLooks : t.gmcScore(a.score!)),

@@ -2012,4 +2012,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get soonFamilyCardsBody => 'Share e-cards with covered family members on their phones.';
+
+  @override
+  String get factTpa => 'TPA (handles your claims)';
+
+  @override
+  String get factRoomRent => 'Room rent';
+
+  @override
+  String get factCopay => 'Co-payment';
+
+  @override
+  String get factFirstDays => 'First 30 days';
+
+  @override
+  String get factPreExisting => 'Pre-existing diseases';
+
+  @override
+  String get factMaternity => 'Maternity waiting';
 }

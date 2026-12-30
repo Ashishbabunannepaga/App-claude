@@ -1040,5 +1040,11 @@
   "soonHospitals": "Network hospitals near you",
   "soonHospitalsBody": "See cashless hospitals for your policy on a map.",
   "soonFamilyCards": "Family e-cards",
-  "soonFamilyCardsBody": "Share e-cards with covered family members on their phones."
+  "soonFamilyCardsBody": "Share e-cards with covered family members on their phones.",
+  "factTpa": "TPA (handles your claims)",
+  "factRoomRent": "Room rent",
+  "factCopay": "Co-payment",
+  "factFirstDays": "First 30 days",
+  "factPreExisting": "Pre-existing diseases",
+  "factMaternity": "Maternity waiting"
 }
