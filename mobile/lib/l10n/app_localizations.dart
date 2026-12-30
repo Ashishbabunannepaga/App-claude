@@ -188,6 +188,24 @@ abstract class AppLocalizations {
   /// **'Couldn\'t get this document. Check your internet connection and try again.'**
   String get documentNotAvailable;
 
+  /// No description provided for @ecardPdfTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'E-card · {name}'**
+  String ecardPdfTitle(String name);
+
+  /// No description provided for @viewEcardPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'View e-card PDF'**
+  String get viewEcardPdf;
+
+  /// No description provided for @ecardPdfMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your insurer\'s e-card PDF isn\'t available yet. Show the card above at the hospital desk.'**
+  String get ecardPdfMissing;
+
   /// No description provided for @tryAgain.
   ///
   /// In en, this message translates to:

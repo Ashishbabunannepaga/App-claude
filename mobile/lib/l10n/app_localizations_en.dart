@@ -61,6 +61,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get documentNotAvailable => 'Couldn\'t get this document. Check your internet connection and try again.';
 
   @override
+  String ecardPdfTitle(String name) {
+    return 'E-card · $name';
+  }
+
+  @override
+  String get viewEcardPdf => 'View e-card PDF';
+
+  @override
+  String get ecardPdfMissing =>
+      'Your insurer\'s e-card PDF isn\'t available yet. Show the card above at the hospital desk.';
+
+  @override
   String get tryAgain => 'Try again';
 
   @override

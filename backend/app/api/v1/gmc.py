@@ -8,7 +8,7 @@ import uuid
 from datetime import date
 from decimal import Decimal
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from app.api.deps import DB, CurrentUser, client_ip
@@ -96,6 +96,13 @@ def ecards(db: DB, user: CurrentUser) -> list[ECardOut]:
     if user.organisation_id is None:
         return []
     return [ECardOut(**c) for c in gmc_claim.ecards(db, user)]
+
+
+@router.get("/gmc/ecards/{certificate_id}/pdf", response_class=Response)
+def ecard_pdf(certificate_id: uuid.UUID, db: DB, user: CurrentUser) -> Response:
+    limiter.hit(f"gmc_ecard_pdf:{user.id}", limit=30, window_seconds=600)
+    data = gmc_claim.ecard_pdf(db, user, certificate_id)
+    return Response(data, media_type="application/pdf", headers={"Cache-Control": "no-store"})
 
 
 @router.get("/gmc/policies/{policy_id}/analysis")

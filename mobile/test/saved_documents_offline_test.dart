@@ -138,6 +138,29 @@ void main() {
     expect(find.byType(SavedDocumentsScreen), findsNothing);
   });
 
+  test('an e-card is fetched afresh, kept for when the server is gone, and removed when withdrawn', () async {
+    final store = SavedDocumentStore(() async => root);
+    final container = ProviderContainer(
+      overrides: [
+        authControllerProvider.overrideWith(_SignedIn.new),
+        savedDocumentStoreProvider.overrideWithValue(store),
+      ],
+    );
+    addTearDown(container.dispose);
+    final keeper = container.read(documentKeeperProvider);
+    Future<Uint8List> card(int version) async => Uint8List.fromList([..._png, version]);
+    Future<Uint8List> fail(int? status) async => throw ApiException('x', 'x', statusCode: status);
+
+    expect((await keeper.ecard('c1', () => card(1), title: 'Card'))!.$2.readAsBytesSync().last, 1);
+    expect((await keeper.ecard('c1', () => card(2), title: 'Card'))!.$2.readAsBytesSync().last, 2);
+    for (final status in [null, 503]) {
+      expect((await keeper.ecard('c1', () => fail(status), title: 'Card'))!.$2.readAsBytesSync().last, 2);
+    }
+    await expectLater(keeper.ecard('c2', () => fail(null), title: 'Card'), throwsA(isA<ApiException>()));
+    await expectLater(keeper.ecard('c1', () => fail(404), title: 'Card'), throwsA(isA<ApiException>()));
+    expect(await store.list(), isEmpty);
+  });
+
   testWidgets('starting with no connection still reaches the saved policy', (tester) async {
     SharedPreferences.setMockInitialValues({'onboarding_done': true});
     final store = SavedDocumentStore(() async => root);

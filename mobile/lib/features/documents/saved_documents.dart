@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/network/api_exception.dart';
 import '../auth/data/auth_controller.dart';
 import '../policy/data/models.dart';
 import '../policy/data/policy_repository.dart';
@@ -200,6 +201,18 @@ class SavedDocumentStore {
     changed: true,
   );
 
+  Future<void> remove(String id) => _locked(
+    (dir) {
+      final (owner, docs) = _read(dir);
+      for (final d in docs.where((d) => d.id == id)) {
+        if (_fileOf(dir, d).existsSync()) _fileOf(dir, d).deleteSync();
+      }
+      _write(dir, owner, docs.where((d) => d.id != id).toList());
+    },
+    null,
+    changed: true,
+  );
+
   Future<void> removeForPolicy(String policyId) => _locked(
     (dir) {
       final (owner, docs) = _read(dir);
@@ -277,6 +290,33 @@ class DocumentKeeper {
     if (owner == null) return;
     await _store.claim(owner);
     await _store.save(owner: owner, id: documentId, bytes: bytes, title: title);
+  }
+
+  /// The insurer's e-card PDF. Asked for afresh each time, because cards get reissued; the copy on this phone is
+  /// used only when the server can't be reached. Null if there is no card, or nowhere to keep it.
+  Future<(SavedDocument, File)?> ecard(
+    String certificateId,
+    Future<Uint8List> Function() download, {
+    required String title,
+    String? policyId,
+  }) async {
+    final owner = _ref.read(sessionUserIdProvider);
+    if (owner == null) return null;
+    final id = 'ecard-$certificateId';
+    await _store.claim(owner);
+    try {
+      final bytes = await download();
+      await _store.save(owner: owner, id: id, bytes: bytes, title: title, policyId: policyId);
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) {
+        await _store.remove(id); // withdrawn: an old card must not be shown at a hospital
+        rethrow;
+      }
+      final kept = await _store.find(id);
+      if (kept == null) rethrow;
+      return kept;
+    }
+    return _store.find(id);
   }
 
   Future<void> sync(List<Policy> policies) async {

@@ -591,3 +591,12 @@ def test_an_encrypted_employee_id_with_the_wrong_key_fails_the_run(source):
     assert report.failed and report.as_dict()["skipped"]["pii_decrypt_failed"] == 1
     with SessionLocal() as db:
         assert counts(db)["members"] == 0  # nothing committed
+
+
+def test_source_settings_in_the_env_file_reach_the_script(tmp_path, monkeypatch, capsys):
+    """The user puts DHAIRYA_* in backend/.env, which os.environ never sees."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("DHAIRYA_DATABASE_URL", raising=False)
+    (tmp_path / ".env").write_text("DHAIRYA_DATABASE_URL=" + SRC_URL + "\nDHAIRYA_SCHEMA=not valid\n")
+    assert import_main(["--org", "ACME"]) == 2
+    assert "plain identifier" in capsys.readouterr().err

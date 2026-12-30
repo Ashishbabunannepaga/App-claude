@@ -18,7 +18,6 @@ import argparse
 import binascii
 import json
 import logging
-import os
 import re
 import sys
 import uuid
@@ -32,6 +31,7 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from sqlalchemy import Connection, create_engine, select, text
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings
 from app.core.crypto import decrypt_pii, encrypt_pii, normalise_email, normalise_phone, pii_hash
 from app.models import Certificate, MasterPolicy, Member, Organisation
 from app.services.gmc import (
@@ -436,7 +436,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--report", help="write the JSON report (counts and ids only) to this file")
     args = ap.parse_args(argv)
 
-    url = os.environ.get("DHAIRYA_DATABASE_URL")
+    # Settings reads backend/.env as well as the environment; plain os.environ would miss the file.
+    s = Settings()  # read now, not the cached copy
+    url = s.dhairya_database_url.get_secret_value() if s.dhairya_database_url else None
+    pii_key = s.dhairya_pii_key.get_secret_value() if s.dhairya_pii_key else None
     if not url:
         print("DHAIRYA_DATABASE_URL is not set", file=sys.stderr)
         return 2
@@ -444,15 +447,13 @@ def main(argv: list[str] | None = None) -> int:
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     try:
-        src = open_source(url, os.environ.get("DHAIRYA_SCHEMA"))
+        src = open_source(url, s.dhairya_schema)
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 2
     with src, SessionLocal() as db:
         try:
-            report = run_import(
-                src, db, args.org, apply=args.apply, limit=args.limit, source_key=os.environ.get("DHAIRYA_PII_KEY")
-            )
+            report = run_import(src, db, args.org, apply=args.apply, limit=args.limit, source_key=pii_key)
         except (LookupError, ImportConflict, ImportFailed) as exc:
             print(str(exc), file=sys.stderr)
             return 2

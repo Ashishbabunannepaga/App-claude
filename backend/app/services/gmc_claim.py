@@ -9,6 +9,7 @@ Lockout: failures are counted in the database per account and per roster entry (
 Nothing typed is stored: attempts hold only ids, a reason code and the time.
 """
 
+import logging
 import re
 import uuid
 from datetime import date, timedelta
@@ -22,12 +23,15 @@ from app.core.crypto import PiiDecryptError, decrypt_pii, normalise_phone, pii_h
 from app.core.errors import AppError, NotFound
 from app.core.security import now_utc
 from app.models import Certificate, GmcClaimAttempt, MasterPolicy, Member, Organisation, Policy, User
+from app.services import ecard_files
 from app.services import insights as insights_service
 from app.services.audit import audit
 from app.services.gmc import ACTIVE_CERT_STATUSES, _attach, materialise_member_policies
 from app.services.health_check import health_check
 from app.services.notification_service import notify
 from app.services.policy_service import days_to_expiry, get_owned_policy, policy_status
+
+log = logging.getLogger(__name__)
 
 NO_MATCH_MESSAGE = (
     "We couldn't match these details with your company's records. Check your employee ID and date of birth, "
@@ -208,6 +212,48 @@ def _decrypt(blob: bytes | None) -> str | None:
         return decrypt_pii(blob)
     except PiiDecryptError:
         return None
+
+
+def ecard_pdf(db: Session, user: User, certificate_id: uuid.UUID) -> bytes:
+    """The insurer's PDF for one of the account's own active cards. Everything used to find it is our own data."""
+    row = db.execute(
+        select(Certificate, MasterPolicy, Member, Organisation)
+        .join(
+            MasterPolicy,
+            (MasterPolicy.id == Certificate.master_policy_id)
+            & (MasterPolicy.organisation_id == Certificate.organisation_id),
+        )
+        .join(Member, (Member.id == Certificate.member_id) & (Member.organisation_id == Certificate.organisation_id))
+        .join(Organisation, Organisation.id == Certificate.organisation_id)
+        .where(
+            Certificate.id == certificate_id,
+            Member.user_id == user.id,
+            Member.organisation_id == user.organisation_id,
+        )
+    ).first()
+    missing = AppError("ecard_not_found", "Your insurer's e-card isn't available yet.", 404)
+    source = ecard_files.get_source()
+    if row is None or source is None:
+        raise missing
+    cert, mp, member, org = row
+    if cert.status not in ACTIVE_CERT_STATUSES or not mp.start_date <= date.today() <= mp.end_date:
+        raise missing
+    try:
+        data = ecard_files.find_pdf(
+            source,
+            company_id=org.source_ref if org.source_system == "dhairya" else None,
+            company_name=org.name,
+            policy_number=mp.policy_number,
+            names=ecard_files.file_names(member.employee_id, dependant=cert.relation != "self"),
+        )
+    except Exception as exc:  # noqa: BLE001 - storage is someone else's service
+        log.error("e-card storage failed: %s", type(exc).__name__)  # type only: messages can carry keys
+        raise AppError("ecard_unavailable", "Couldn't get your e-card just now. Please try again.", 503) from None
+    if data is None:
+        raise missing
+    audit(db, "gmc_ecard_downloaded", user.id, "certificate", cert.id, organisation_id=user.organisation_id)
+    db.commit()
+    return data
 
 
 def ecards(db: Session, user: User) -> list[dict]:
