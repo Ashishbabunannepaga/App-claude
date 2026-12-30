@@ -329,3 +329,59 @@ def test_a_relative_without_a_mobile_is_checked_against_the_employees(client, wo
         db.commit()
     r = _claim(client, claimant["headers"], world.org_a, dob=date(1992, 1, 2))
     assert (r.status_code == 200) == (status == 200), r.text
+
+
+# ---- the claimed number as a retail lead -----------------------------------------------------------------
+
+LEADS = "l" * 40
+
+
+@pytest.fixture
+def lead(client, monkeypatch, claimant):
+    monkeypatch.setattr(get_settings(), "leads_api_token", LEADS)
+
+    def _get():
+        r = client.get("/api/v1/partner/leads", params={"limit": 200}, headers={"X-Leads-Token": LEADS})
+        return next((i for i in r.json()["items"] if i["app_user_id"] == claimant["user"]["id"]), None)
+
+    return _get
+
+
+def _own_policy(client, h):
+    body = {"policy_type": "motor", "insurer": "Made-up General", "end_date": "2027-06-30"}
+    assert client.post("/api/v1/policies", json=body, headers=h).status_code == 201
+
+
+def test_a_claimed_number_becomes_a_lead_only_with_consent_and_never_for_company_cover(client, world, claimant, lead):
+    _member(world.org_a, "Z9", "Zoya Fake")
+    h = claimant["headers"]
+    assert _claim(client, h, world.org_a).status_code == 200
+    assert lead() is None  # company cover alone, no consent
+    _own_policy(client, h)
+    assert lead() is None  # a personal policy, still no consent
+    assert client.patch("/api/v1/me", json={"contact_consent": True}, headers=h).status_code == 200
+    got = lead()
+    assert got["phone"].endswith(CLAIMANT_PHONE) and got["employer"] == "Acme Ltd" and got["employee_id"] == "Z9"
+    assert [p["insurer"] for p in got["policies"]] == ["Made-up General"]  # never the company's policy
+    assert client.patch("/api/v1/me", json={"contact_consent": False}, headers=h).status_code == 200
+    gone = lead()
+    assert gone["status"] == "withdrawn" and gone["phone"] is None and gone["employer"] is None
+
+
+def test_admin_can_release_a_wrong_claim(client, world, claimant, monkeypatch):
+    member = _member(world.org_a, "Z9", "Zoya Fake")
+    h = claimant["headers"]
+    assert _claim(client, h, world.org_a).status_code == 200
+    monkeypatch.setattr(get_settings(), "admin_api_token", "a" * 40)
+    url = f"/api/v1/admin/organisations/{world.org_a.id}/members/{member.id}/release"
+    other = f"/api/v1/admin/organisations/{world.org_b.id}/members/{member.id}/release"
+    assert client.post(url, headers={"X-Admin-Token": "wrong"}).status_code == 403
+    assert client.post(other, headers={"X-Admin-Token": "a" * 40}).status_code == 404
+    assert client.post(url, headers={"X-Admin-Token": "a" * 40}).json() == {"released": True}
+    with SessionLocal() as db:
+        assert db.get(Member, member.id).user_id is None
+        assert (
+            not db.query(Policy).filter(Policy.user_id == claimant["user"]["id"], Policy.policy_kind == "group").count()
+        )
+    assert client.get("/api/v1/gmc/status", headers=h).json()["linked"] is False
+    assert _claim(client, h, world.org_a).status_code == 200  # the entry is free to claim again

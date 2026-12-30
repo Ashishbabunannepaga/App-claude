@@ -8,6 +8,7 @@ import 'package:insureiq/features/account/presentation/settings_screens.dart';
 import 'package:insureiq/features/auth/data/auth_controller.dart';
 import 'package:insureiq/features/auth/data/auth_repository.dart';
 import 'package:insureiq/features/auth/presentation/login_screen.dart';
+import 'package:insureiq/features/policy/presentation/policy_detail_screen.dart';
 import 'package:insureiq/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -86,6 +87,21 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('a personal policy offers the opt-in until it is turned on', (tester) async {
+    final controller = _SignedIn(false);
+    await _pump(
+      tester,
+      const Scaffold(body: ContactConsentCard()),
+      overrides: [authControllerProvider.overrideWith(() => controller)],
+    );
+    expect(tester.widget<SwitchListTile>(find.byKey(const Key('policy-contact-consent'))).value, isFalse);
+
+    await tester.tap(find.byKey(const Key('policy-contact-consent')));
+    await tester.pumpAndSettle();
+    expect(controller.changes.last, {'contact_consent': true});
+    expect(find.byKey(const Key('policy-contact-consent')), findsNothing);
+  });
 
   testWidgets('profile switch turns the opt-in on and off', (tester) async {
     final controller = _SignedIn(false);
