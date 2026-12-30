@@ -49,10 +49,9 @@ def _is_review_login(identifier: str) -> bool:
     return bool(s.review_login_identifier and s.review_login_code and identifier == s.review_login_identifier)
 
 
-def request_otp(db: Session, raw_identifier: str, ip: str | None) -> OtpChallenge:
+def request_otp(db: Session, raw_identifier: str) -> OtpChallenge:
     s = get_settings()
     identifier = normalise_identifier(raw_identifier)
-    limiter.hit(f"otp:ip:{ip}", limit=20, window_seconds=3600)
     limiter.hit(f"otp:id:{identifier}", limit=s.otp_max_requests_per_hour, window_seconds=3600)
 
     last = db.scalar(

@@ -194,7 +194,7 @@ Base: `/api/v1`. JSON. Auth: `Authorization: Bearer <access_token>`. Errors: `{"
 
 | Method | Path | Purpose | Slice |
 |--------|------|---------|-------|
-| POST | `/auth/otp/request` | `{identifier}` → sends OTP. Rate-limited per identifier & IP. | ✅ |
+| POST | `/auth/otp/request` | `{identifier}` → sends OTP. Rate-limited per identifier. | ✅ |
 | POST | `/auth/otp/verify` | `{identifier, code, consent}` → `{access_token, refresh_token, user, is_new_user}` | ✅ |
 | POST | `/auth/refresh` | `{refresh_token}` → new pair (rotation; reuse of a revoked token revokes the family) | ✅ |
 | POST | `/auth/logout` | revoke refresh token | ✅ |
@@ -222,7 +222,7 @@ Base: `/api/v1`. JSON. Auth: `Authorization: Bearer <access_token>`. Errors: `{"
 
 ## 9. Authentication architecture
 
-- Identifier = E.164 phone (or email, P1). OTP = 6 digits, **stored as HMAC-SHA256** (never plaintext), 5-minute TTL, max 5 attempts, resend cooldown 30 s, max 5 requests/hour/identifier and per-IP limit.
+- Identifier = E.164 phone (or email, P1). OTP = 6 digits, **stored as HMAC-SHA256** (never plaintext), 5-minute TTL, max 5 attempts, resend cooldown 30 s, max 20 requests/hour per phone number or email (no per-IP limit on requests).
 - On verify: create user if new (consent timestamp + policy version recorded), issue **access JWT (HS256, 15 min)** with `sub`, `jti`, `type=access`, and an opaque **refresh token (30 days)** stored hashed. Rotation on every refresh; reuse detection revokes all of the user's tokens.
 - Mobile stores tokens in secure storage; dio interceptor refreshes on 401 once, then logs out.
 - Store review accounts: a server-side allow-listed **demo phone number with a fixed OTP**, configured only via environment variable (`REVIEW_LOGIN_IDENTIFIER`/`REVIEW_LOGIN_CODE`), never in the app.
@@ -288,7 +288,7 @@ Any exception → status = failed with a user-safe error code; retry allowed (ma
 | Secrets | Env vars injected from secrets manager (AWS Secrets Manager / Doppler); `.env` only for local dev, git-ignored |
 | AuthN | OTP + JWT + rotating refresh tokens (see §9) |
 | AuthZ | Every query filtered by `user_id` from token in the service layer; ownership tests in the test suite |
-| Rate limiting | Per-IP and per-identifier for OTP; per-user for uploads and AI Q&A (Redis-backed in prod) |
+| Rate limiting | Per-identifier for OTP requests, per-IP for OTP checks; per-user for uploads and AI Q&A (Redis-backed in prod) |
 | Input validation | Pydantic schemas; upload magic-byte sniffing, size/page limits; PDFs parsed in workers, not API |
 | Data at rest | RDS/Cloud SQL encryption, bucket SSE, encrypted backups |
 | Data in logs | No document text, OTPs, tokens or policy numbers in logs; structured logs with request id |
