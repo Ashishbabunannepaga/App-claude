@@ -4,7 +4,12 @@ import 'package:flutter/foundation.dart';
 /// Build-time configuration via `--dart-define`. The app holds NO secrets:
 /// only the public API base URL, environment name and public Firebase client identifiers.
 class Env {
-  static const String name = String.fromEnvironment('ENV', defaultValue: 'development');
+  /// A phone release build that forgets `--dart-define=ENV=...` counts as production, so [releaseProblems] stops
+  /// it instead of letting it quietly look for a developer's PC. Web release builds are the local demo.
+  static const String name = String.fromEnvironment(
+    'ENV',
+    defaultValue: kReleaseMode && !kIsWeb ? 'production' : 'development',
+  );
   static const String _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
   static bool get isProduction => name == 'production';
@@ -68,8 +73,9 @@ class Env {
     return Uri(scheme: uri.scheme, host: uri.host, port: uri.port);
   }
 
-  /// Shown in crash reports so a fix can be matched to a release. Set with `--dart-define=APP_VERSION=1.0.0+1`.
-  static const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: 'dev');
+  /// Shown on the Profile tab and in crash reports. Must match `version:` in pubspec.yaml (a test checks it);
+  /// override with `--dart-define=APP_VERSION=...`.
+  static const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.1.0');
 
   // Firebase (push). Public client config, not secrets. Push is disabled when unset.
   static const firebaseApiKey = String.fromEnvironment('FIREBASE_API_KEY');
