@@ -76,8 +76,8 @@ def test_a_generic_policy_number_identifies_nobody():
 
 def test_dependants_share_the_employee_card_but_an_employee_id_is_never_cut():
     assert keys_for("ecards/tenant-1/E001.pdf", emp="E001_SPOUSE", dependant=True)
-    assert keys_for("ecards/tenant-1/TIPL.pdf", emp="TIPL_EIN_2421") == []
-    assert keys_for("ecards/tenant-1/TIPL_EIN_2421.pdf", emp="TIPL/EIN/2421")
+    assert keys_for("ecards/tenant-1/ACME.pdf", emp="ACME_EMP_0042") == []
+    assert keys_for("ecards/tenant-1/ACME_EMP_0042.pdf", emp="ACME/EMP/0042")
 
 
 @pytest.fixture
