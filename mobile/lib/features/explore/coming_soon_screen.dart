@@ -35,12 +35,19 @@ class ComingSoonScreen extends ConsumerWidget {
                 leading: Icon(icon, color: live ? AppColors.accent : AppColors.textSecondary),
                 title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text(body),
-                trailing: Text(
-                  live ? t.soonLive : t.comingSoon,
-                  style: TextStyle(
-                    color: live ? AppColors.successText : AppColors.textSecondary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                // Capped so large text can't take the whole row.
+                trailing: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 80),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      live ? t.soonLive : t.comingSoon,
+                      style: TextStyle(
+                        color: live ? AppColors.successText : AppColors.textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
               ),

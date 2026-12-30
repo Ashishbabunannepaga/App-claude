@@ -23,6 +23,27 @@ import 'package:insureiq/features/policy/presentation/add_policy_screen.dart';
 import 'package:insureiq/features/policy/presentation/nominees_screen.dart';
 import 'package:insureiq/features/policy/presentation/policy_detail_screen.dart';
 
+import 'package:insureiq/features/account/presentation/family_screen.dart';
+import 'package:insureiq/features/account/presentation/notifications_screen.dart';
+import 'package:insureiq/features/account/presentation/login_email_screen.dart';
+import 'package:insureiq/features/assistant/ask_screen.dart';
+import 'package:insureiq/features/auth/presentation/login_screen.dart';
+import 'package:insureiq/features/auth/presentation/onboarding_screen.dart';
+import 'package:insureiq/features/auth/presentation/profile_setup_screen.dart';
+import 'package:insureiq/features/coverage/coverage_report_screen.dart';
+import 'package:insureiq/features/explore/coming_soon_screen.dart';
+import 'package:insureiq/features/explore/explore_screen.dart';
+import 'package:insureiq/features/gmc/cover_analysis_screen.dart';
+import 'package:insureiq/features/gmc/ecards_screen.dart';
+import 'package:insureiq/features/gmc/fetch_cover_screen.dart';
+import 'package:insureiq/features/group/consolidated_screen.dart';
+import 'package:insureiq/features/insights/insights_screen.dart';
+import 'package:insureiq/features/policy/presentation/clauses_screen.dart';
+import 'package:insureiq/features/portfolio/compare_screen.dart';
+import 'package:insureiq/features/policy/presentation/policy_form_screen.dart';
+import 'package:insureiq/features/policy/presentation/policy_health_screen.dart';
+import 'package:insureiq/features/rewards/rewards_screen.dart';
+import 'package:insureiq/features/gmc/gmc_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'coverage_test.dart' show FakeCoverageRepo;
@@ -144,6 +165,128 @@ Insights _insights() => Insights.fromJson({
   'disclaimer': 'General information, not advice.',
 });
 
+const _long = 'Lakshmi Venkata Durga Prasanna Subrahmanyam';
+const _sentence = 'Room rent is limited to a single private air-conditioned room; anything above it is shared by you.';
+
+const _finding = {
+  'key': 'room_rent',
+  'label': 'Room rent limit and proportionate deduction',
+  'grade': 'attention',
+  'detail': _sentence,
+};
+
+final _health = HealthCheck.fromJson({
+  'available': true,
+  'score': 62,
+  'strong': [_finding],
+  'attention': [_finding],
+  'not_covered': [_finding],
+  'not_mentioned': ['Domiciliary treatment and home care', 'Alternative medicine'],
+  'disclaimer': _sentence,
+});
+
+final _cover = CoverAnalysis.fromJson({
+  'policy_id': 'd1',
+  'organisation_name': 'Sri Venkateswara Precision Engineering Components Private Limited',
+  'plan_name': 'Group Health Insurance with Parental Cover',
+  'policy_number': 'POL/2025/00012345678901234',
+  'valid_from': _d(-200),
+  'valid_to': _d(165),
+  'days_to_expiry': 165,
+  'covered_members': [
+    {'name': _long, 'relation': 'spouse'},
+  ],
+  'facts': [
+    {'label': 'TPA (handles your claims)', 'value': 'Medi Assist Insurance TPA Private Limited'},
+    {'label': 'Co-payment', 'value': '10% of each claim is paid by you'},
+  ],
+  'sub_limits': [
+    {'label': 'Cataract surgery per eye', 'value': '₹40,000'},
+  ],
+  'health': {
+    'available': true,
+    'score': 71,
+    'strong': [_finding],
+    'attention': [_finding],
+    'not_covered': <Object>[],
+  },
+  'gaps': [
+    {'severity': 'high', 'title': 'No cover after you leave the company', 'detail': _sentence},
+  ],
+  'notes': [_sentence],
+  'disclaimer': _sentence,
+  'ai_available': true,
+});
+
+final _card = ECard.fromJson({
+  'id': 'c1',
+  'policy_id': 'd1',
+  'member_name': _long,
+  'relation': 'spouse',
+  'date_of_birth': '1990-05-17',
+  'gender': 'female',
+  'employee_id': 'EMP-2024-000123456',
+  'uhid': 'UHID-9988776655443322',
+  'organisation_name': 'Sri Venkateswara Precision Engineering Components Private Limited',
+  'insurer': 'Niva Bupa Health Insurance Company Limited',
+  'tpa_name': 'Medi Assist Insurance TPA Private Limited',
+  'policy_number': 'POL/2025/00012345678901234',
+  'policy_name': 'Group Health Insurance with Parental Cover',
+  'valid_from': _d(-200),
+  'valid_to': _d(165),
+  'sum_insured': 500000,
+  'status': 'active',
+});
+
+final _rewards = Rewards.fromJson({
+  'balance': 123456,
+  'tasks': [
+    {
+      'kind': 'add_policy',
+      'title': 'Add your first insurance policy to CapitUp',
+      'coins': 100,
+      'route': '/add',
+      'done': false,
+      'progress': '1 of 3',
+    },
+    {'kind': 'nominee', 'title': 'Record a nominee', 'coins': 50, 'route': '/family', 'done': true},
+  ],
+  'history': [
+    {'title': 'Added a policy document for your family floater', 'coins': 100, 'created_at': '2026-12-01T10:00:00Z'},
+  ],
+  'perks': [
+    {'key': 'expert', 'title': 'A 30-minute call with an insurance expert', 'icon': 'support'},
+  ],
+  'note': _sentence,
+});
+
+final _family = [
+  FamilyMember.fromJson({'id': 'm1', 'relation': 'spouse', 'full_name': _long, 'date_of_birth': '1990-05-17'}),
+  FamilyMember.fromJson({'id': 'm2', 'relation': 'parent', 'full_name': 'Aarav'}),
+];
+
+final _notifications = [
+  AppNotification.fromJson({
+    'id': 'n1',
+    'kind': 'renewal',
+    'title': 'Your Niva Bupa family floater policy expires in 9 days',
+    'body': _sentence,
+    'created_at': '2026-12-01T10:00:00Z',
+    'deep_link': '/policy/1',
+  }),
+];
+
+final _clauses = [
+  Clause.fromJson({
+    'clause_type': 'exclusion',
+    'tags': ['waiting_period', 'pre_existing'],
+    'title': 'Pre-existing diseases are covered only after thirty-six months',
+    'text': '$_sentence $_sentence',
+    'page': 14,
+    'section': '4.1.2 Specific waiting periods',
+  }),
+];
+
 void main() {
   setUpAll(() => initializeDateFormatting('en_IN'));
   late SharedPreferences prefs;
@@ -163,6 +306,28 @@ void main() {
     'support': () => const SupportScreen(),
     'privacy': () => const PrivacyScreen(),
     'notification settings': () => const NotificationSettingsScreen(),
+    'login': () => const LoginScreen(),
+    'onboarding': () => const OnboardingScreen(),
+    'profile setup': () => const ProfileSetupScreen(),
+    'edit profile': () => const EditProfileScreen(),
+    'login email': () => const LoginEmailScreen(),
+    'family': () => const FamilyScreen(),
+    'notifications': () => const NotificationsScreen(),
+    'rewards': () => const RewardsScreen(),
+    'explore': () => const ExploreScreen(),
+    'coming soon': () => const ComingSoonScreen(),
+    'compare select': () => const CompareSelectScreen(),
+    'compare': () => const CompareScreen(ids: 'd1,d2'),
+    'consolidated': () => const ConsolidatedScreen(),
+    'insights': () => const InsightsScreen(),
+    'fetch cover': () => const FetchCoverScreen(),
+    'e-cards': () => const ECardsScreen(),
+    'cover analysis': () => const CoverAnalysisScreen(policyId: 'd1'),
+    'manual policy form': () => const PolicyFormScreen(mode: PolicyFormMode.manual),
+    'coverage report': () => const CoverageReportScreen(initialType: 'health'),
+    'clauses': () => const ClausesScreen(policyId: 'd1'),
+    'policy health': () => const PolicyHealthScreen(policyId: 'd1'),
+    'ask': () => const AskScreen(policyId: 'd1'),
   };
 
   for (final entry in screens.entries) {
@@ -187,8 +352,13 @@ void main() {
                     coverageRepositoryProvider.overrideWithValue(FakeCoverageRepo()),
                     policyProvider.overrideWith((ref, id) async => _detailed),
                     summaryProvider.overrideWith((ref, id) => Future<PolicySummary>.error(StateError('offline'))),
-                    healthProvider.overrideWith((ref, id) => Future<HealthCheck>.error(StateError('offline'))),
-                    familyProvider.overrideWith((ref) async => const <FamilyMember>[]),
+                    healthProvider.overrideWith((ref, id) async => _health),
+                    coverAnalysisProvider.overrideWith((ref, id) async => _cover),
+                    ecardsProvider.overrideWith((ref) async => [_card]),
+                    rewardsProvider.overrideWith((ref) async => _rewards),
+                    notificationsProvider.overrideWith((ref) async => _notifications),
+                    clausesProvider.overrideWith((ref, id) async => _clauses),
+                    familyProvider.overrideWith((ref) async => _family),
                   ],
                   child: MaterialApp(
                     localizationsDelegates: AppLocalizations.localizationsDelegates,
