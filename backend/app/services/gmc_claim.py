@@ -26,7 +26,7 @@ from app.models import Certificate, GmcClaimAttempt, MasterPolicy, Member, Organ
 from app.services import ecard_files
 from app.services import insights as insights_service
 from app.services.audit import audit
-from app.services.gmc import ACTIVE_CERT_STATUSES, _attach, materialise_member_policies
+from app.services.gmc import ACTIVE_CERT_STATUSES, _attach, _employees, materialise_member_policies
 from app.services.health_check import health_check
 from app.services.notification_service import notify
 from app.services.policy_service import days_to_expiry, get_owned_policy, policy_status
@@ -130,26 +130,45 @@ def claim_cover(
             409,
         )
     emp = normalise_employee_id(employee_id)
-    member = db.scalar(
-        select(Member)
-        .where(
-            Member.organisation_id == org.id,
-            func.upper(func.regexp_replace(Member.employee_id, r"\s+", "", "g")) == emp,
+    # A family can share one employee number: the date of birth says which of them this is.
+    family = list(
+        db.scalars(
+            select(Member)
+            .where(
+                Member.organisation_id == org.id,
+                func.upper(
+                    func.regexp_replace(func.coalesce(Member.employee_number, Member.employee_id), r"\s+", "", "g")
+                )
+                == emp,
+            )
+            .order_by(Member.employee_id)
+            # Row lock: two accounts claiming one roster entry at the same moment are served one after the other,
+            # so the second sees the first's link and gets the generic answer instead of silently taking it over.
+            .with_for_update()
         )
-        # Row lock: two accounts claiming one roster entry at the same moment are served one after the other,
-        # so the second sees the first's link and gets the generic answer instead of silently taking it over.
-        .with_for_update()
     )
-    if member is None:
+    if not family:
         raise _fail(db, user, "unknown_employee", ip, org)
-    if _failures_since(db, GmcClaimAttempt.member_id, member.id) >= s.gmc_claim_max_failures_per_member:
-        raise _fail(db, user, "member_locked", ip, org, member)
-    if member.status != "active" or member.date_of_birth is None:
-        raise _fail(db, user, "member_inactive", ip, org, member)
-    if member.date_of_birth != date_of_birth:
-        raise _fail(db, user, "dob_mismatch", ip, org, member)
-    if not _phone_matches(member, user):
-        raise _fail(db, user, "phone_mismatch", ip, org, member)
+    selves = _employees(db, family)
+    # Wrong guesses count against the employee number as a whole, however many relatives it has.
+    head = next((m for m in family if m.id in selves), family[0])
+    if _failures_since(db, GmcClaimAttempt.member_id, head.id) >= s.gmc_claim_max_failures_per_member:
+        raise _fail(db, user, "member_locked", ip, org, head)
+    active = [m for m in family if m.status == "active" and m.date_of_birth is not None]
+    if not active:
+        raise _fail(db, user, "member_inactive", ip, org, head)
+    born = [m for m in active if m.date_of_birth == date_of_birth]
+    if not born:
+        raise _fail(db, user, "dob_mismatch", ip, org, head)
+    # A relative listed without a mobile is checked against the employee's, so they are not open to any number.
+    born = [m for m in born if _phone_matches(m if m.phone_hash else head, user)]
+    if not born:
+        raise _fail(db, user, "phone_mismatch", ip, org, head)
+    for narrower in (lambda m: m.user_id == user.id, lambda m: m.id in selves):
+        born = [m for m in born if narrower(m)] or born
+    if len(born) > 1:  # twins, say: HR has to sort out which is which
+        raise _fail(db, user, "ambiguous_member", ip, org, head)
+    member = born[0]
     if member.user_id is not None and member.user_id != user.id:
         audit(db, "gmc_claim_conflict", user.id, entity="member", entity_id=member.id, organisation_id=org.id)
         raise _fail(db, user, "claimed_by_other", ip, org, member)
@@ -244,7 +263,7 @@ def ecard_pdf(db: Session, user: User, certificate_id: uuid.UUID) -> bytes:
             company_id=org.source_ref if org.source_system == "dhairya" else None,
             company_name=org.name,
             policy_number=mp.policy_number,
-            names=ecard_files.file_names(member.employee_id, dependant=cert.relation != "self"),
+            names=ecard_files.file_names(member.number),
         )
     except Exception as exc:  # noqa: BLE001 - storage is someone else's service
         log.error("e-card storage failed: %s", type(exc).__name__)  # type only: messages can carry keys
@@ -282,7 +301,7 @@ def ecards(db: Session, user: User) -> list[dict]:
                 "relation": cert.relation,
                 "date_of_birth": member.date_of_birth,
                 "gender": member.gender,
-                "employee_id": member.employee_id,
+                "employee_id": member.number,
                 "uhid": _decrypt(member.uhid_enc),
                 "organisation_name": org.name,
                 "insurer": mp.insurer,

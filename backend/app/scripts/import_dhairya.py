@@ -45,7 +45,25 @@ from app.services.gmc import (
 log = logging.getLogger("import_dhairya")
 
 POLICY_STATUSES = {"draft", "active", "expired", "archived", "renewed"}
-EMPLOYEE_ID_MAX = 60  # members.employee_id is String(60)
+ROSTER_KEY_MAX = 200  # members.employee_id
+EMPLOYEE_NUMBER_MAX = 60  # members.employee_number
+_RELATION_KEY = re.compile(r"^(.+)_(SPOUSE|CHILD|SON|DAUGHTER|PARENT|FATHER|MOTHER|OTHER)[^_]*_[^_]*$", re.I)
+
+
+def employee_number(key: str, tenant_id: str, uhid: str | None) -> str:
+    """The employee's own number from dhAIrya's per-person key, "<number>_<UHID, or relation/name>_<company id>".
+
+    A key that doesn't end with the company id is already just the number.
+    """
+    suffix = f"_{tenant_id}".upper()
+    if not key.upper().endswith(suffix):
+        return key
+    rest = key[: -len(suffix)]
+    member_code = re.sub(r"[^A-Za-z0-9]", "", uhid or "").upper()
+    if member_code and rest.upper().endswith(f"_{member_code}"):
+        return rest[: -len(member_code) - 1].strip()
+    relation = _RELATION_KEY.match(rest)
+    return (relation.group(1) if relation else rest.split("_")[0]).strip()
 
 
 _SCHEMA_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -317,6 +335,13 @@ def _run_import(
         .all()
     )
     members: dict[str, Member] = {}
+    relations = {
+        str(r["identityId"]): map_relation(r["relationship"])
+        for r in src.execute(
+            text('SELECT "identityId", relationship FROM "ActiveRegistry" WHERE "tenantId" = :t'), {"t": tenant["id"]}
+        ).mappings()
+    }
+    contacts: list[tuple[Member, str, str | None, str | None]] = []  # linked once the whole family is read
     for r in identities:
         ref = str(r["id"])
         try:
@@ -333,9 +358,10 @@ def _run_import(
             continue
         # One bad row is skipped and reported; it never aborts the whole organisation.
         reason = None
-        if not employee_id:
+        number = employee_number(employee_id, str(tenant["id"]), uhid)
+        if not employee_id or not number:
             reason = "employee_id_missing"
-        elif len(employee_id) > EMPLOYEE_ID_MAX:
+        elif len(employee_id) > ROSTER_KEY_MAX or len(number) > EMPLOYEE_NUMBER_MAX:
             reason = "employee_id_too_long"
         elif not name:
             reason = "name_missing"
@@ -353,6 +379,7 @@ def _run_import(
             "phone_hash": pii_hash(normalise_phone(phone)),
             "email_hash": pii_hash(normalise_email(email)),
             "source_ref": ref,
+            "employee_number": None if number == employee_id else number,
         }
         # Fernet output differs on every call: rewrite an encrypted column only when its plaintext changed.
         if existing is None or not _same_secret(existing.phone_enc, phone):
@@ -364,9 +391,18 @@ def _run_import(
         m = _upsert(db, existing, Member, {"organisation_id": org.id, "employee_id": employee_id}, values, c, "members")
         db.flush()
         members[ref] = m
-        outcome = link_member(db, m, phone, email)
-        c[f"users_{outcome}"] += 1
-        del raw_phone, phone, uhid, email, name  # drop plaintext as soon as it is used
+        contacts.append((m, relations.get(ref, "other"), phone, email))
+        del raw_phone, phone, uhid, email, name
+
+    # A relative listed under the employee's phone or e-mail must not take the employee's account.
+    own = {m.number: (phone, email) for m, relation, phone, email in contacts if relation == "self"}
+    for m, relation, phone, email in contacts:
+        if relation != "self":
+            employee_phone, employee_email = own.get(m.number, (None, None))
+            phone = None if phone == employee_phone else phone
+            email = None if email == employee_email else email
+        c[f"users_{link_member(db, m, phone, email)}"] += 1
+    del contacts, own  # drop plaintext as soon as it is used
 
     # certificates (ActiveRegistry)
     seen: set[tuple[uuid.UUID, uuid.UUID]] = set()

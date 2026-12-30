@@ -93,19 +93,13 @@ def folder_name(value: str) -> str:
     return re.sub(r"[^A-Z0-9\-_]", "", re.sub(r"[/\s.]+", "_", value.strip().upper()))
 
 
-def file_names(employee_id: str, *, dependant: bool) -> set[str]:
-    """File names (upper case) this member's card may have. A dependant ("E12_SPOUSE") is on the employee's card."""
-    ids = [employee_id.strip()]
-    if dependant and "_" in ids[0]:
-        ids.append(ids[0].rsplit("_", 1)[0])
-    names = set()
-    for i in ids:
-        if not i or ".." in i:
-            continue
-        for form in (i, re.sub(r"[/\s.\-]+", "_", i), re.sub(r"[/\s._]+", "-", i)):
-            if "/" not in form and "\\" not in form:
-                names.add(f"{form.upper()}.PDF")
-    return names
+def file_names(employee_number: str) -> set[str]:
+    """File names (upper case) a card for this employee number may have. The family shares the employee's card."""
+    i = employee_number.strip()
+    if not i or ".." in i:
+        return set()
+    forms = (i, re.sub(r"[/\s.\-]+", "_", i), re.sub(r"[/\s._]+", "-", i))
+    return {f"{form.upper()}.PDF" for form in forms if "/" not in form and "\\" not in form}
 
 
 def candidates(
