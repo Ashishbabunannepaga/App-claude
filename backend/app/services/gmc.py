@@ -171,6 +171,17 @@ def _attach(db: Session, member: Member, user: User) -> str:
     return "linked"
 
 
+def _employees(db: Session, members: list[Member]) -> set[uuid.UUID]:
+    """Which of these roster entries are the employee themself rather than a relative."""
+    return set(
+        db.scalars(
+            select(Certificate.member_id).where(
+                Certificate.member_id.in_([m.id for m in members]), Certificate.relation == "self"
+            )
+        )
+    )
+
+
 def link_user_at_login(db: Session, user: User, identifier: str) -> None:
     """A user who signs up after the import: match the verified phone/email against member hashes."""
     if user.deletion_requested_at is not None:
@@ -179,7 +190,13 @@ def link_user_at_login(db: Session, user: User, identifier: str) -> None:
     column, digest = (Member.email_hash, pii_hash(e)) if "@" in identifier else (Member.phone_hash, pii_hash(p))
     if digest is None:
         return
-    members = db.scalars(select(Member).where(column == digest, Member.user_id.is_(None))).all()
+    members = db.scalars(select(Member).where(column == digest)).all()
+    # Families are often listed under the employee's own phone or e-mail: then it is the employee signing in.
+    if len(members) > 1 and len({(m.organisation_id, m.number) for m in members}) == 1:
+        selves = _employees(db, members)
+        if len(selves) == 1:
+            members = [m for m in members if m.id in selves]
+    members = [m for m in members if m.user_id is None]
     if len(members) != 1:
         for m in members:
             m.link_status = "ambiguous"

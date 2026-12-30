@@ -10,7 +10,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.api.deps import DB, client_ip
 from app.api.tenancy import AdminOrgScope, EmployeeScope, HrScope, scoped
@@ -73,7 +73,7 @@ def _safe(blob: bytes | None) -> str | None:
 def _member_out(m: Member) -> MemberOut:
     return MemberOut(
         id=m.id,
-        employee_id=m.employee_id,
+        employee_id=m.number,
         full_name=m.full_name,
         gender=m.gender,
         phone_masked=mask_phone(_safe(m.phone_enc)),
@@ -139,7 +139,11 @@ def get_master_policy(master_policy_id: uuid.UUID, scope: HrScope, db: DB) -> Ma
 
 @router.get("/org/members", response_model=list[MemberOut])
 def list_members(scope: HrScope, db: DB) -> list[MemberOut]:
-    members = db.scalars(scoped(select(Member), Member, scope).order_by(Member.employee_id)).all()
+    members = db.scalars(
+        scoped(select(Member), Member, scope).order_by(
+            func.coalesce(Member.employee_number, Member.employee_id), Member.full_name
+        )
+    ).all()
     audit(db, "org_read", scope.user.id, entity="members", organisation_id=scope.organisation_id, count=len(members))
     db.commit()
     return [_member_out(m) for m in members]
@@ -163,7 +167,11 @@ def admin_org_members(organisation_id: uuid.UUID, db: DB, request: Request) -> l
     if db.get(Organisation, organisation_id) is None:
         raise NotFound("Organisation")
     scope = AdminOrgScope(organisation_id)
-    members = db.scalars(scoped(select(Member), Member, scope).order_by(Member.employee_id)).all()
+    members = db.scalars(
+        scoped(select(Member), Member, scope).order_by(
+            func.coalesce(Member.employee_number, Member.employee_id), Member.full_name
+        )
+    ).all()
     audit(
         db,
         "org_read",

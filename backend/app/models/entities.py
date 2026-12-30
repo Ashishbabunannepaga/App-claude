@@ -395,6 +395,7 @@ class Member(TimestampMixin, Base):
     __tablename__ = "members"
     __table_args__ = (
         UniqueConstraint("organisation_id", "employee_id", name="uq_members_org_employee"),
+        Index("ix_members_org_number", "organisation_id", "employee_number"),
         UniqueConstraint("id", "organisation_id", name="uq_members_id_org"),  # target of certificates' FK
         Index(
             "uq_members_org_user",
@@ -407,7 +408,10 @@ class Member(TimestampMixin, Base):
 
     id: Mapped[uuid.UUID] = _uuid_pk()
     organisation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organisations.id", ondelete="CASCADE"), index=True)
-    employee_id: Mapped[str] = mapped_column(String(60))
+    # The roster key, one per insured person. Where the source's key is not the employee's own number (dhAIrya),
+    # the number is in employee_number and the whole family shares it.
+    employee_id: Mapped[str] = mapped_column(String(200))
+    employee_number: Mapped[str | None] = mapped_column(String(60))
     full_name: Mapped[str] = mapped_column(String(120))
     date_of_birth: Mapped[date | None] = mapped_column(Date)
     gender: Mapped[str | None] = mapped_column(String(10))
@@ -420,6 +424,11 @@ class Member(TimestampMixin, Base):
     link_status: Mapped[str] = mapped_column(String(20), default="unlinked", server_default="unlinked")
     status: Mapped[str] = mapped_column(String(20), default="active", server_default="active")
     source_ref: Mapped[str | None] = mapped_column(String(64))
+
+    @property
+    def number(self) -> str:
+        """What the person calls their employee ID."""
+        return self.employee_number or self.employee_id
 
 
 class Certificate(TimestampMixin, Base):

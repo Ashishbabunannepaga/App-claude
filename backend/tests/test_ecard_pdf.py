@@ -15,13 +15,13 @@ PDF = b"%PDF-1.4 made-up card"
 UUID = "0F8FAD5B-D9CB-469F-A165-70867728950E"
 
 
-def keys_for(*keys, company_id="tenant-1", company="Acme Ltd", policy="GMC/2026/001", emp="E001", dependant=False):
+def keys_for(*keys, company_id="tenant-1", company="Acme Ltd", policy="GMC/2026/001", emp="E001"):
     return candidates(
         list(keys),
         company_id=company_id,
         company_name=company,
         policy_number=policy,
-        names=file_names(emp, dependant=dependant),
+        names=file_names(emp),
     )
 
 
@@ -74,8 +74,9 @@ def test_a_generic_policy_number_identifies_nobody():
     assert keys_for("ecards/OTHER/P1/E001.pdf", policy="P1") == []
 
 
-def test_dependants_share_the_employee_card_but_an_employee_id_is_never_cut():
-    assert keys_for("ecards/tenant-1/E001.pdf", emp="E001_SPOUSE", dependant=True)
+def test_an_employee_number_is_never_cut_at_an_underscore():
+    # A dependant is looked up by the family's employee number, so nothing is ever cut off it here.
+    assert keys_for("ecards/tenant-1/E001.pdf", emp="E001_SPOUSE") == []
     assert keys_for("ecards/tenant-1/TIPL.pdf", emp="TIPL_EIN_2421") == []
     assert keys_for("ecards/tenant-1/TIPL_EIN_2421.pdf", emp="TIPL/EIN/2421")
 

@@ -9,8 +9,9 @@ from sqlalchemy.exc import DBAPIError
 from app.core.crypto import decrypt_pii
 from app.core.db import SessionLocal
 from app.models import AuditLog, Certificate, MasterPolicy, Member, Organisation, Policy, User
+from app.scripts.import_dhairya import employee_number, open_source, run_import
 from app.scripts.import_dhairya import main as import_main
-from app.scripts.import_dhairya import open_source, run_import
+from app.services.gmc import link_user_at_login
 from tests.gmc_world import SOURCE_KEY, make_user, source_encrypt
 
 SRC_URL = os.environ.get("TEST_DATABASE_URL", "postgresql+psycopg://insure:insure@localhost:5432/insure_test")
@@ -535,7 +536,7 @@ def test_the_readonly_role_script_is_enough_and_cannot_write(source):
 
 # ---- bad or encrypted employee rows ---------------------------------------------------------------
 
-LONG_ID = "EMP-" + "9" * 70  # longer than members.employee_id (60)
+LONG_ID = "EMP-" + "9" * 220  # longer than members.employee_id (200)
 
 
 def test_an_employee_id_longer_than_the_column_skips_that_row_only(source, caplog, monkeypatch, tmp_path):
@@ -600,3 +601,46 @@ def test_source_settings_in_the_env_file_reach_the_script(tmp_path, monkeypatch,
     (tmp_path / ".env").write_text("DHAIRYA_DATABASE_URL=" + SRC_URL + "\nDHAIRYA_SCHEMA=not valid\n")
     assert import_main(["--org", "ACME"]) == 2
     assert "plain identifier" in capsys.readouterr().err
+
+
+# ---- roster keys that are not the employee's number ----------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "key,uhid,number",
+    [
+        ("E001", None, "E001"),
+        ("AB_12", None, "AB_12"),  # no company suffix: the whole value is the number
+        ("AB/CD/0042_XY99_T1", "XY-99", "AB/CD/0042"),
+        ("AB_12_XY99_T1", "XY99", "AB_12"),
+        ("E001_SPOUSE_ASHAK_T1", None, "E001"),
+        ("E001_ASHAK_1990-05-17_T1", None, "E001"),
+        ("E001_OLDCODE_T1", "NEWCODE", "E001"),
+    ],
+)
+def test_employee_number_is_taken_from_the_roster_key(key, uhid, number):
+    assert employee_number(key, "T1", uhid) == number
+
+
+def test_import_keeps_the_number_and_a_relative_cannot_take_the_employees_account(source):
+    # m1 is the employee; make m2 their spouse, listed under the same number, phone and e-mail
+    src_write("UPDATE \"MemberIdentity\" SET \"employeeId\" = 'E001_U1_T1', uhid = 'U1' WHERE id = 'T1-m1'")
+    src_write(
+        "UPDATE \"MemberIdentity\" SET \"employeeId\" = 'E001_U2_T1', uhid = 'U2', "
+        'phone = o.phone, email = o.email FROM "MemberIdentity" o '
+        "WHERE \"MemberIdentity\".id = 'T1-m2' AND o.id = 'T1-m1'"
+    )
+    src_write("UPDATE \"ActiveRegistry\" SET relationship = 'Self' WHERE \"identityId\" = 'T1-m1'")
+    src_write("UPDATE \"ActiveRegistry\" SET relationship = 'Spouse' WHERE \"identityId\" = 'T1-m2'")
+    do_import(source)
+    with SessionLocal() as db:
+        family = {m.source_ref: m for m in db.scalars(select(Member))}
+        assert [m.number for m in family.values()] == ["E001", "E001"]
+        assert family["T1-m1"].employee_id == "E001_U1_T1"
+        assert family["T1-m1"].phone_hash == family["T1-m2"].phone_hash
+        phone = decrypt_pii(family["T1-m1"].phone_enc)
+        user = User(phone=phone)
+        db.add(user)
+        db.flush()
+        link_user_at_login(db, user, phone)
+        assert family["T1-m1"].user_id == user.id and family["T1-m2"].user_id is None

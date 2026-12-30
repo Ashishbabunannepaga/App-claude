@@ -5,6 +5,7 @@ from datetime import date
 import pytest
 from sqlalchemy import select
 
+from app.core.config import get_settings
 from app.core.crypto import encrypt_pii, normalise_phone, pii_hash
 from app.core.db import SessionLocal
 from app.models import AuditLog, GmcClaimAttempt, MasterPolicy, Member, Organisation, Policy, User
@@ -289,3 +290,35 @@ def test_ask_answers_a_company_cover_from_its_terms(client, world, claimant):
     assert body["citations"][0]["section"] == "Your employer's policy details" and body["citations"][0]["page"] is None
     nothing = client.post(f"/api/v1/policies/{pid}/ask", json={"question": "Is bariatric surgery paid?"}, headers=h)
     assert nothing.json()["answerable"] is False
+
+
+# ---- a family listed under one employee number -----------------------------------------------------------
+
+
+def _family(org):
+    with SessionLocal() as db:
+        mp = db.scalars(select(MasterPolicy).where(MasterPolicy.organisation_id == org.id)).first()
+        ids = {}
+        for key, name, dob, relation in (
+            ("Z9_U1_T1", "Zed Self", DOB, "self"),
+            ("Z9_U2_T1", "Zed Spouse", date(1992, 1, 2), "spouse"),
+            ("Z9_U3_T1", "Zed Twin", DOB, "child"),
+        ):
+            m = Member(organisation_id=org.id, employee_id=key, employee_number="Z9", full_name=name, date_of_birth=dob)
+            db.add(m)
+            db.flush()
+            make_cert(db, org, mp, m, relation=relation)
+            ids[relation] = m.id
+        db.commit()
+    return ids
+
+
+@pytest.mark.parametrize("dob,who", [(DOB, "self"), (date(1992, 1, 2), "spouse")])
+def test_the_date_of_birth_says_which_family_member_is_claiming(client, world, claimant, monkeypatch, dob, who):
+    monkeypatch.setattr(get_settings(), "gmc_claim_phone_check", False)
+    ids = _family(world.org_a)
+    r = _claim(client, claimant["headers"], world.org_a, dob=dob)
+    assert r.status_code == 200, r.text
+    with SessionLocal() as db:
+        linked = db.scalars(select(Member.id).where(Member.user_id == claimant["user"]["id"])).all()
+    assert linked == [ids[who]]  # same birthday as the employee: the employee wins
