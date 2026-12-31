@@ -45,7 +45,7 @@ Names are in `replica/deploy.md` and `backend/.env.example`. For this build:
 `AI_PROVIDER=openai`, `OPENAI_MODEL=gpt-6-luna`, `WHATSAPP_SENDER=meta` + the three WhatsApp values,
 `EMAIL_SENDER=smtp` + SMTP values, storage (`STORAGE_BACKEND=s3`, a **new** private bucket for app uploads),
 `ECARD_STORAGE=s3` + a **read-only** R2 token for dhAIrya's e-card bucket only,
-`FORWARDED_ALLOW_IPS=127.0.0.1` (so the app sees each phone's real address through nginx, not nginx's).
+`FORWARDED_ALLOW_IPS=*` (so the app sees each phone's real address through nginx, not nginx's; safe only because the api port is published on 127.0.0.1, so nothing but nginx can reach it. Behind Docker, nginx's requests arrive from the bridge gateway, not 127.0.0.1, so gunicorn's default would ignore the forwarded address and every phone would share the 60 code checks an hour).
 Keep `DHAIRYA_*` out of this file; set them only in the shell when you run an import.
 
 ### 5. nginx in front, with the per-network code limit back
